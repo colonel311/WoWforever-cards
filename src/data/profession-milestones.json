@@ -1,0 +1,17 @@
+[
+  { "profession": "Mining", "skill": 75, "title": "Journeyman Mining", "note": "Smelt Bronze and farm Tin in The Barrens or Hillsbrad." },
+  { "profession": "Mining", "skill": 150, "title": "Expert Mining", "note": "Mithril in Tanaris or Badlands." },
+  { "profession": "Mining", "skill": 225, "title": "Artisan Mining", "note": "Thorium in Silithus or Winterspring." },
+  { "profession": "Herbalism", "skill": 75, "title": "Journeyman Herbalism", "note": "Briarthorn and Bruiseweed in Ashenvale." },
+  { "profession": "Herbalism", "skill": 150, "title": "Expert Herbalism", "note": "Goldthorn in Stranglethorn or Arathi." },
+  { "profession": "Herbalism", "skill": 225, "title": "Artisan Herbalism", "note": "Dreamfoil and Mountain Silversage in Felwood." },
+  { "profession": "Skinning", "skill": 75, "title": "Journeyman Skinning", "note": "Light leather beasts in Barrens." },
+  { "profession": "Skinning", "skill": 150, "title": "Expert Skinning", "note": "Heavy leather in Stranglethorn." },
+  { "profession": "Alchemy", "skill": 75, "title": "Journeyman Alchemy", "note": "Elixirs of Minor Agility for leveling groups." },
+  { "profession": "Alchemy", "skill": 150, "title": "Expert Alchemy", "note": "Nature Protection Potions for Maraudon." },
+  { "profession": "Blacksmithing", "skill": 75, "title": "Journeyman Blacksmithing", "note": "Green weapon upgrades for weakest slots." },
+  { "profession": "Engineering", "skill": 75, "title": "Journeyman Engineering", "note": "Explosives for dungeon pulls." },
+  { "profession": "Enchanting", "skill": 75, "title": "Journeyman Enchanting", "note": "Bracer enchants before Scarlet Monastery." },
+  { "profession": "Tailoring", "skill": 75, "title": "Journeyman Tailoring", "note": "Bags for alt characters." },
+  { "profession": "Leatherworking", "skill": 75, "title": "Journeyman Leatherworking", "note": "Agility gear for melee party members." }
+]

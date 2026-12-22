@@ -1,0 +1,22 @@
+[
+  { "id": "ragefire-chasm", "name": "Ragefire Chasm", "minLevel": 13, "maxLevel": 18, "faction": "horde" },
+  { "id": "wailing-caverns", "name": "Wailing Caverns", "minLevel": 17, "maxLevel": 24, "faction": "both" },
+  { "id": "deadmines", "name": "The Deadmines", "minLevel": 17, "maxLevel": 24, "faction": "alliance" },
+  { "id": "shadowfang-keep", "name": "Shadowfang Keep", "minLevel": 22, "maxLevel": 30, "faction": "both" },
+  { "id": "blackfathom-deeps", "name": "Blackfathom Deeps", "minLevel": 24, "maxLevel": 32, "faction": "both" },
+  { "id": "stockade", "name": "The Stockade", "minLevel": 24, "maxLevel": 32, "faction": "alliance" },
+  { "id": "gnomeregan", "name": "Gnomeregan", "minLevel": 29, "maxLevel": 38, "faction": "both" },
+  { "id": "razorfen-kraul", "name": "Razorfen Kraul", "minLevel": 29, "maxLevel": 38, "faction": "both" },
+  { "id": "scarlet-monastery", "name": "Scarlet Monastery", "minLevel": 34, "maxLevel": 45, "faction": "both" },
+  { "id": "razorfen-downs", "name": "Razorfen Downs", "minLevel": 37, "maxLevel": 46, "faction": "both" },
+  { "id": "uldaman", "name": "Uldaman", "minLevel": 40, "maxLevel": 52, "faction": "both" },
+  { "id": "zulfarrak", "name": "Zul'Farrak", "minLevel": 44, "maxLevel": 54, "faction": "both" },
+  { "id": "maraudon", "name": "Maraudon", "minLevel": 45, "maxLevel": 55, "faction": "both" },
+  { "id": "sunken-temple", "name": "Sunken Temple", "minLevel": 50, "maxLevel": 60, "faction": "both" },
+  { "id": "blackrock-depths", "name": "Blackrock Depths", "minLevel": 52, "maxLevel": 60, "faction": "both" },
+  { "id": "lower-blackrock-spire", "name": "Lower Blackrock Spire", "minLevel": 55, "maxLevel": 60, "faction": "both" },
+  { "id": "upper-blackrock-spire", "name": "Upper Blackrock Spire", "minLevel": 58, "maxLevel": 60, "faction": "both" },
+  { "id": "dire-maul", "name": "Dire Maul", "minLevel": 58, "maxLevel": 60, "faction": "both" },
+  { "id": "stratholme", "name": "Stratholme", "minLevel": 58, "maxLevel": 60, "faction": "both" },
+  { "id": "scholomance", "name": "Scholomance", "minLevel": 58, "maxLevel": 60, "faction": "both" }
+]
