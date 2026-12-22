@@ -12,7 +12,7 @@ A public running list of web apps and tools I’ve shipped with **[Grok Build](h
 | --- | --- |
 | **Repo** | [WoWforever-cards](https://github.com/colonel311/WoWforever-cards) |
 | **Status** | In review — [PR #1](https://github.com/colonel311/WoWforever-cards/pull/1) |
-| **Live demo** | _Add URL after you deploy (GitHub Pages, Grok Apps, etc.)_ |
+| **Live demo** | [https://colonel311.github.io/WoWforever-cards/](https://colonel311.github.io/WoWforever-cards/) (BYO token; API may require local dev if Blizzard blocks browser CORS) |
 | **Built with** | Grok Build Cloud Agent (feature branch + CI) |
 
 ### What it is
