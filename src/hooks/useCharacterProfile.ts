@@ -2,8 +2,10 @@ import { useCallback, useEffect, useState } from 'react'
 import { fetchCharacterBundle } from '../api/client'
 import type { CharacterProfile } from '../api/types'
 import { ApiAuthError } from '../api/types'
-import { nameToSlug } from '../lib/slug'
+import { requiresUserToken } from '../lib/apiMode'
 import { cacheClearCharacter } from '../lib/cache'
+import { checkRefreshAllowed, recordRefresh } from '../lib/refreshLimit'
+import { nameToSlug } from '../lib/slug'
 
 export interface UseCharacterProfileResult {
   profile: CharacterProfile | null
@@ -24,12 +26,16 @@ export function useCharacterProfile(
   const [syncedAt, setSyncedAt] = useState<number | null>(null)
   const [fromCache, setFromCache] = useState(false)
   const [refreshKey, setRefreshKey] = useState(0)
-
   const refresh = useCallback(async () => {
     const slug = nameToSlug(displayName)
-    if (!slug || !token.trim()) {
+    if (!slug) {
       setProfile(null)
-      setError(!token.trim() ? 'Add a Battle.net access token in settings.' : null)
+      setError(null)
+      return
+    }
+    if (requiresUserToken() && !token.trim()) {
+      setProfile(null)
+      setError('Add a Battle.net access token in settings.')
       return
     }
     setLoading(true)
@@ -60,6 +66,9 @@ export function useCharacterProfile(
   }, [displayName, token, refreshKey])
 
   const manualRefresh = useCallback(() => {
+    const check = checkRefreshAllowed()
+    if (!check.allowed) return
+    recordRefresh()
     setRefreshKey((k) => k + 1)
   }, [])
 

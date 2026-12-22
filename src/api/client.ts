@@ -20,6 +20,7 @@ import type {
   BlizzardStatistics,
   CharacterProfile,
 } from './types'
+import { requiresUserToken } from '../lib/apiMode'
 import { ApiAuthError, CharacterNotFoundError } from './types'
 
 export const API_HOST = 'https://us.api.blizzard.com'
@@ -50,13 +51,23 @@ async function blizzardFetch<T>(
     url.searchParams.set('locale', LOCALE)
   }
 
-  const res = await fetch(url.toString(), {
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Battlenet-Namespace': PROFILE_NAMESPACE,
-    },
-  })
+  const headers: Record<string, string> = {
+    'Battlenet-Namespace': PROFILE_NAMESPACE,
+  }
+  if (token.trim()) {
+    headers.Authorization = `Bearer ${token}`
+  } else if (requiresUserToken()) {
+    throw new ApiAuthError('Add a Battle.net access token in settings.')
+  }
+  if (options?.forceRefresh) {
+    headers['X-Force-Refresh'] = '1'
+  }
 
+  const res = await fetch(url.toString(), { headers })
+
+  if (res.status === 429) {
+    throw new Error('Rate limit reached. Try again later — refreshes are capped to protect the API.')
+  }
   if (res.status === 401 || res.status === 403) {
     throw new ApiAuthError('Invalid or expired Battle.net token. Check your credentials.')
   }

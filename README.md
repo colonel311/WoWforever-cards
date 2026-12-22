@@ -81,27 +81,60 @@ npm run preview
 
 Deploy the `dist/` folder to any static host (Netlify, Cloudflare Pages, S3, etc.).
 
-## Optional API proxy
+## Hosting for friends (recommended)
 
-The browser cannot safely hold a **client secret**. For production, run the included proxy so only the server talks to Blizzard:
+Casual players only enter **character names**. Your **Blizzard API client secret** stays on a tiny **proxy** server; the static site calls that proxy.
+
+### What you need to provide
+
+| Item | Where it goes | Notes |
+|------|----------------|-------|
+| **Client ID** + **Client Secret** | Proxy host env only | [Blizzard Developer Portal](https://develop.battle.net/access/clients) — never commit or put in GitHub Actions for the static site |
+| **Proxy URL** | `VITE_API_BASE` at **build time** | e.g. `https://wowforever-proxy.fly.dev` |
+| **Your site origin(s)** | Proxy `ALLOWED_ORIGINS` | e.g. `https://colonel311.github.io` and `http://localhost:5173` for local dev |
+| **Static host** | GitHub Pages / Netlify / etc. | Deploy `dist/` from CI or `npm run build` |
+
+You do **not** need to give friends API keys. You do **not** need secrets in the public repo.
+
+### Build the static site
+
+```bash
+cp .env.example .env.production.local   # local file, gitignored
+# VITE_API_BASE=https://your-proxy-url
+npm run build
+```
+
+When `VITE_API_BASE` is set, the token UI is hidden. Defaults: **1 hour** between manual refreshes and **8** refreshes per browser per day (`VITE_REFRESH_*`).
+
+### Run the proxy
 
 ```bash
 export BLIZZARD_CLIENT_ID=...
 export BLIZZARD_CLIENT_SECRET=...
+export ALLOWED_ORIGINS=https://your-user.github.io,http://localhost:5173
 node proxy/server.mjs
 ```
 
-Set in `.env` for the Vite build:
+Deploy the same script to Fly.io, Railway, Render, a VPS, etc. The proxy adds:
+
+- OAuth **client credentials** to Blizzard (server-side)
+- **CORS** restricted to `ALLOWED_ORIGINS`
+- **Response cache** (~1 hour by default)
+- **Per-IP rate limits** and a small daily cap on **force refresh** requests (`X-Force-Refresh`)
+
+### Local development (no proxy)
+
+Leave `VITE_API_BASE` unset, run `npm run dev`, paste a short-lived **access token** from:
 
 ```bash
-VITE_API_BASE=http://localhost:8787
+curl -u "CLIENT_ID:CLIENT_SECRET" -d grant_type=client_credentials https://oauth.battle.net/token
 ```
 
-Or configure your host to reverse-proxy `/profile/*` to the proxy. The SPA still needs *some* way to authenticate; the sample proxy uses server-side client credentials only (no user login in this app).
+## Caching and refresh limits
 
-## Caching policy
-
-Cached Blizzard responses are keyed in IndexedDB. Use **Refresh** for manual updates. For compliance with Blizzard’s typical profile refresh expectations, avoid hammering the API; the README recommends treating character data as valid for up to **30 days** unless the player knows something changed in-game.
+- **IndexedDB** in the browser caches API responses between visits.
+- **Refresh** bypasses local cache and asks the network again; it is **rate-limited in the UI** and on the proxy so a public demo does not burn your Blizzard quota.
+- Treat profile data as good enough for casual play for up to about **30 days** unless something changed in-game (Blizzard’s usual guidance for profile polling).
 
 ## Contributing
 

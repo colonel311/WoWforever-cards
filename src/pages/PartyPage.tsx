@@ -15,6 +15,8 @@ import { SyncBanner } from '../components/SyncBanner'
 import { Banner } from '../components/Banner'
 import { PartyCard } from '../components/PartyCard'
 import { WhereToGoPanel } from '../components/WhereToGoPanel'
+import { requiresUserToken, showTokenUi } from '../lib/apiMode'
+import { checkRefreshAllowed, recordRefresh } from '../lib/refreshLimit'
 
 export function PartyPage() {
   const [token, setToken] = useState(getStoredToken)
@@ -31,9 +33,11 @@ export function PartyPage() {
     setPartySlots(next)
   }
 
+  const refreshCheck = checkRefreshAllowed()
+
   const loadParty = useCallback(
     async (force?: boolean) => {
-      if (!token.trim()) return
+      if (requiresUserToken() && !token.trim()) return
       setLoading(true)
       const nextProfiles: (CharacterProfile | null)[] = []
       const nextErrors: (string | null)[] = []
@@ -97,9 +101,24 @@ export function PartyPage() {
   const compatibility = evaluatePartyMembers(memberStates)
   const guide = buildSessionGuide(memberStates, compatibility)
 
+  const handleForceRefresh = () => {
+    const check = checkRefreshAllowed()
+    if (!check.allowed) return
+    recordRefresh()
+    void loadParty(true)
+  }
+
   return (
     <div className="page party-page">
-      <TokenSettings token={token} onSave={(t) => { setStoredToken(t); setToken(t) }} />
+      {showTokenUi() && (
+        <TokenSettings
+          token={token}
+          onSave={(t) => {
+            setStoredToken(t)
+            setToken(t)
+          }}
+        />
+      )}
       <div className="party-toolbar">
         <label className="pinned-me">
           Pinned “my” character
@@ -113,7 +132,12 @@ export function PartyPage() {
         <button type="button" className="btn btn-gold" onClick={() => void loadParty()} disabled={loading}>
           Load party
         </button>
-        <SyncBanner syncedAt={syncedAt} loading={loading} onRefresh={() => void loadParty(true)} />
+        <SyncBanner
+          syncedAt={syncedAt}
+          loading={loading}
+          onRefresh={handleForceRefresh}
+          refreshBlockedReason={refreshCheck.allowed ? null : refreshCheck.reason}
+        />
       </div>
 
       <div className="party-grid">

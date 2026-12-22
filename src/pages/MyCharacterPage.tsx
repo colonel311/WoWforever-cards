@@ -16,6 +16,8 @@ import { SyncBanner } from '../components/SyncBanner'
 import { Banner } from '../components/Banner'
 import { WhereToGoPanel } from '../components/WhereToGoPanel'
 import { TokenSettings } from '../components/TokenSettings'
+import { showTokenUi } from '../lib/apiMode'
+import { checkRefreshAllowed } from '../lib/refreshLimit'
 
 export function MyCharacterPage() {
   const [token, setToken] = useState(getStoredToken)
@@ -34,6 +36,7 @@ export function MyCharacterPage() {
 
   const displayName = active || nameInput
   const { profile, loading, error, syncedAt, refresh } = useCharacterProfile(displayName, token)
+  const refreshCheck = checkRefreshAllowed()
 
   const suggestions = useMemo(
     () => (profile && !profile.notFound ? buildWhereToGoNext(profile) : null),
@@ -74,8 +77,13 @@ export function MyCharacterPage() {
 
   return (
     <div className="page my-character">
-      <TokenSettings token={token} onSave={saveToken} />
-      <SyncBanner syncedAt={syncedAt} loading={loading} onRefresh={refresh} />
+      {showTokenUi() && <TokenSettings token={token} onSave={saveToken} />}
+      <SyncBanner
+        syncedAt={syncedAt}
+        loading={loading}
+        onRefresh={refresh}
+        refreshBlockedReason={refreshCheck.allowed ? null : refreshCheck.reason}
+      />
 
       <section className="panel alt-tabs" aria-label="Character tabs">
         <div className="tabs">

@@ -124,6 +124,12 @@ a {
   color: var(--parchment-muted);
 }
 
+.sync-limit-hint {
+  flex: 1 1 100%;
+  font-size: 0.85rem;
+  color: var(--gold);
+}
+
 .muted {
   color: var(--parchment-muted);
 }
