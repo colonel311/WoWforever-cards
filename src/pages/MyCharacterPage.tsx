@@ -17,7 +17,9 @@ import { Banner } from '../components/Banner'
 import { WhereToGoPanel } from '../components/WhereToGoPanel'
 import { TokenSettings } from '../components/TokenSettings'
 import { showTokenUi } from '../lib/apiMode'
-import { checkRefreshAllowed } from '../lib/refreshLimit'
+import { cacheClearAll } from '../lib/cache'
+import { normalizeAccessToken } from '../lib/normalizeToken'
+import { checkRefreshAllowed, clearRefreshLog } from '../lib/refreshLimit'
 
 export function MyCharacterPage() {
   const [token, setToken] = useState(getStoredToken)
@@ -44,8 +46,11 @@ export function MyCharacterPage() {
   )
 
   const saveToken = (t: string) => {
-    setStoredToken(t)
-    setToken(t)
+    const normalized = normalizeAccessToken(t)
+    setStoredToken(normalized)
+    setToken(normalized)
+    clearRefreshLog()
+    void cacheClearAll()
   }
 
   const addCharacter = () => {

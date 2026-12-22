@@ -16,7 +16,9 @@ import { Banner } from '../components/Banner'
 import { PartyCard } from '../components/PartyCard'
 import { WhereToGoPanel } from '../components/WhereToGoPanel'
 import { requiresUserToken, showTokenUi } from '../lib/apiMode'
-import { checkRefreshAllowed, recordRefresh } from '../lib/refreshLimit'
+import { cacheClearAll } from '../lib/cache'
+import { normalizeAccessToken } from '../lib/normalizeToken'
+import { checkRefreshAllowed, clearRefreshLog, recordRefresh } from '../lib/refreshLimit'
 
 export function PartyPage() {
   const [token, setToken] = useState(getStoredToken)
@@ -114,8 +116,11 @@ export function PartyPage() {
         <TokenSettings
           token={token}
           onSave={(t) => {
-            setStoredToken(t)
-            setToken(t)
+            const normalized = normalizeAccessToken(t)
+            setStoredToken(normalized)
+            setToken(normalized)
+            clearRefreshLog()
+            void cacheClearAll()
           }}
         />
       )}

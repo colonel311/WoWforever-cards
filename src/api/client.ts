@@ -51,11 +51,9 @@ async function blizzardFetch<T>(
     url.searchParams.set('locale', LOCALE)
   }
 
-  const headers: Record<string, string> = {
-    'Battlenet-Namespace': PROFILE_NAMESPACE,
-  }
+  const headers: Record<string, string> = {}
   if (token.trim()) {
-    headers.Authorization = `Bearer ${token}`
+    headers.Authorization = `Bearer ${token.trim()}`
   } else if (requiresUserToken()) {
     throw new ApiAuthError('Add a Battle.net access token in settings.')
   }
@@ -63,7 +61,14 @@ async function blizzardFetch<T>(
     headers['X-Force-Refresh'] = '1'
   }
 
-  const res = await fetch(url.toString(), { headers })
+  let res: Response
+  try {
+    res = await fetch(url.toString(), { headers })
+  } catch {
+    throw new Error(
+      'Network error talking to Blizzard. If you are on GitHub Pages, try again after a deploy fix, or use npm run dev locally.',
+    )
+  }
 
   if (res.status === 429) {
     throw new Error('Rate limit reached. Try again later — refreshes are capped to protect the API.')
