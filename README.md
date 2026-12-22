@@ -1,5 +1,7 @@
 # WoW Forever — Character Cards
 
+**Portfolio:** [Things I've built with Grok Build](docs/grok-build-portfolio.md)
+
 Open-source **single-page app (SPA)** for **World of Warcraft: Forever** character sheets and a **party session guide**. Built with **React**, **TypeScript**, and **Vite**. Data comes from the official **Blizzard Battle.net API** (HTTP API — Blizzard’s web service for game profile data). **MIT licensed.**
 
 There is **no account system** and **no required backend**. For local development you **bring your own OAuth bearer token** (short-lived access credential from Blizzard). An optional **Node proxy** example can hide your **client secret** (the private half of a Battle.net API app) when you deploy.
