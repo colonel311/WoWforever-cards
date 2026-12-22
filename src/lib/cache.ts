@@ -69,3 +69,13 @@ export async function cacheClearCharacter(slug: string): Promise<void> {
     tx.onerror = () => reject(tx.error)
   })
 }
+
+export async function cacheClearAll(): Promise<void> {
+  const db = await openDb()
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readwrite')
+    tx.objectStore(STORE).clear()
+    tx.oncomplete = () => resolve()
+    tx.onerror = () => reject(tx.error)
+  })
+}
