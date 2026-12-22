@@ -1,12 +1,22 @@
-/** WoW Forever slug: `{name}-{surname}` lowercase with hyphen. */
+/** Normalize for API slug: lowercase, apostrophes removed, non-alphanumerics dropped. */
+function slugPart(part: string): string {
+  return part
+    .toLowerCase()
+    .replace(/'/g, '')
+    .replace(/[^a-z0-9]/g, '')
+}
+
+/**
+ * WoW Forever slug: first name + surname, lowercase, joined with hyphens.
+ * "Daxan Windfury" → daxan-windfury; "Mary Jane Smith" → mary-jane-smith
+ */
 export function nameToSlug(displayName: string): string | null {
   const trimmed = displayName.trim().replace(/\s+/g, ' ')
-  const parts = trimmed.split(' ')
+  const rawParts = trimmed.split(' ').filter(Boolean)
+  if (rawParts.length < 2) return null
+  const parts = rawParts.map(slugPart).filter(Boolean)
   if (parts.length < 2) return null
-  const surname = parts.pop()!
-  const first = parts.join(' ')
-  if (!first || !surname) return null
-  return `${first}-${surname}`.toLowerCase()
+  return parts.join('-')
 }
 
 export function slugToDisplay(slug: string): string {
