@@ -83,6 +83,27 @@ npm run preview
 
 Deploy the `dist/` folder to any static host (Netlify, Cloudflare Pages, S3, etc.).
 
+### GitHub Pages (free, personal use — Option B)
+
+This repo includes a **GitHub Actions** workflow (`.github/workflows/pages.yml`) that deploys the built app to Pages on every push to `main`.
+
+**One-time setup (you):**
+
+1. On GitHub: **Settings → Pages → Build and deployment → Source:** choose **GitHub Actions**.
+2. Merge the Pages workflow if it is not on `main` yet, or push to `main` to trigger a deploy.
+3. Open **https://colonel311.github.io/WoWforever-cards/** (replace `colonel311` if your username differs).
+
+**Using the live site:**
+
+- Expand **Battle.net access token**, paste a token from client credentials (`curl` in [Local development](#local-development-no-proxy) below), save.
+- Enter **Firstname Surname** for a level 10+ character.
+
+**CORS note:** Blizzard’s API is meant for server or local tooling. Calls from `github.io` in the browser **may be blocked** by CORS even with a valid token. If that happens, use **`npm run dev` on your machine** (reliable) or add a free proxy later (Option C). The Pages URL still works as a **portfolio demo** of the UI.
+
+```bash
+npm run build:pages   # same base path CI uses; output in dist/
+```
+
 ## Hosting for friends (recommended)
 
 Casual players only enter **character names**. Your **Blizzard API client secret** stays on a tiny **proxy** server; the static site calls that proxy.
