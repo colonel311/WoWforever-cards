@@ -11,6 +11,36 @@
  *
  */
 import http from 'node:http'
+import { existsSync, readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..')
+
+/** Load KEY=VALUE lines from repo `.env` when credentials are not already set. */
+function loadRepoEnvIfNeeded() {
+  if (process.env.BLIZZARD_CLIENT_ID && process.env.BLIZZARD_CLIENT_SECRET) return
+  const path = join(repoRoot, '.env')
+  if (!existsSync(path)) return
+  const text = readFileSync(path, 'utf8')
+  for (const line of text.split('\n')) {
+    const trimmed = line.trim()
+    if (!trimmed || trimmed.startsWith('#')) continue
+    const eq = trimmed.indexOf('=')
+    if (eq === -1) continue
+    const key = trimmed.slice(0, eq).trim()
+    let val = trimmed.slice(eq + 1).trim()
+    if (
+      (val.startsWith('"') && val.endsWith('"')) ||
+      (val.startsWith("'") && val.endsWith("'"))
+    ) {
+      val = val.slice(1, -1)
+    }
+    if (process.env[key] === undefined) process.env[key] = val
+  }
+}
+
+loadRepoEnvIfNeeded()
 
 const PORT = Number(process.env.PORT) || 8787
 const CLIENT_ID = process.env.BLIZZARD_CLIENT_ID

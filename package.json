@@ -6,6 +6,9 @@
   "license": "MIT",
   "scripts": {
     "dev": "vite",
+    "proxy": "node --env-file-if-exists=.env proxy/server.mjs",
+    "prelocal": "node scripts/ensure-env-local.mjs",
+    "local": "concurrently -n proxy,vite -c blue,green \"npm run proxy\" \"npm run dev\"",
     "build": "tsc -b && vite build",
     "build:pages": "GITHUB_PAGES=true npm run build",
     "preview": "vite preview",
@@ -26,6 +29,7 @@
     "@types/react": "^19.1.2",
     "@types/react-dom": "^19.1.2",
     "@vitejs/plugin-react": "^4.4.1",
+    "concurrently": "^9.2.1",
     "eslint": "^9.25.0",
     "eslint-plugin-react-hooks": "^5.2.0",
     "eslint-plugin-react-refresh": "^0.4.19",

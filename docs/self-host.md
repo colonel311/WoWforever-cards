@@ -8,19 +8,17 @@ You (the operator) keep **Client ID** and **Client Secret** on a small **proxy**
 
 ```bash
 npm install
+cp .env.example .env
+# Edit .env: set BLIZZARD_CLIENT_ID and BLIZZARD_CLIENT_SECRET from develop.battle.net
 
-# Terminal 1 — proxy (credentials from develop.battle.net)
-export BLIZZARD_CLIENT_ID=...
-export BLIZZARD_CLIENT_SECRET=...
-export ALLOWED_ORIGINS=http://localhost:5173
-node proxy/server.mjs
-
-# Terminal 2 — app talks to proxy, not Blizzard directly
-echo 'VITE_API_BASE=http://localhost:8787' > .env.local
-npm run dev
+npm run local
 ```
 
+`npm run local` starts the Blizzard proxy and the Vite dev server together (prefixed logs in one terminal). It creates `.env.local` with `VITE_API_BASE=http://localhost:8787` if that file is missing. **Ctrl+C** stops both.
+
 Open the Vite URL, type **Patrick Beefers**, load the sheet. No token field in the UI.
+
+To run them separately: `npm run proxy` in one terminal and `npm run dev` in another (still use `.env` + `.env.local` as above).
 
 ## How it works
 
@@ -33,7 +31,7 @@ Open the Vite URL, type **Patrick Beefers**, load the sheet. No token field in t
 ## GitHub Pages vs downloadable app
 
 - **Pages** (`npm run build:pages`): **portfolio demo** with sample data — banner explains this.
-- **Real API**: clone repo, run proxy + `npm run dev` (or deploy app + proxy together).
+- **Real API**: clone repo, `npm run local` (or deploy app + proxy together).
 
 Optional: deploy proxy to Render/Fly and build the site with `VITE_API_BASE=https://your-proxy.example.com` for friends.
 
