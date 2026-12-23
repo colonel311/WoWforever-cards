@@ -15,6 +15,7 @@ describe('mappers', () => {
     expect(head?.name).toBe('Worn Leather Cap')
     expect(head?.quality).toBe('COMMON')
     expect(head?.itemLevel).toBe(5)
+    expect(items.find((i) => i.slot === 'chest')?.itemLevel).toBe(8)
     expect(head?.requiredLevel).toBe(3)
     expect(items.find((i) => i.slot === 'chest')?.requiredLevel).toBe(8)
     expect(items.find((i) => i.slot === 'main_hand')?.name).toBeUndefined()
