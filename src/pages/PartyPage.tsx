@@ -67,7 +67,7 @@ export function PartyPage() {
           nextProfiles.push(res.profile)
           latestSync = Math.max(latestSync, res.syncedAt)
           if (res.profile.notFound) {
-            nextErrors.push('Not found or below level 10.')
+            nextErrors.push(res.notFoundMessage ?? 'Not found or below level 10.')
           } else {
             nextErrors.push(null)
           }

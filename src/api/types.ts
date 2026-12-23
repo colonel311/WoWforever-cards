@@ -139,16 +139,4 @@ export interface CharacterProfile {
   error?: string
 }
 
-export class CharacterNotFoundError extends Error {
-  constructor(slug: string) {
-    super(`Character not found or below level 10: ${slug}`)
-    this.name = 'CharacterNotFoundError'
-  }
-}
-
-export class ApiAuthError extends Error {
-  constructor(message: string) {
-    super(message)
-    this.name = 'ApiAuthError'
-  }
-}
+export { ApiAuthError, CharacterNotFoundError } from './errors'

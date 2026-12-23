@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { nameToSlug } from '../lib/slug'
+import { nameToSlug, slugFromNameAndSurname } from '../lib/slug'
 
 describe('nameToSlug', () => {
   it('lowercases and hyphenates', () => {
@@ -7,6 +7,11 @@ describe('nameToSlug', () => {
     expect(nameToSlug('  Daxan  Windfury ')).toBe('daxan-windfury')
     expect(nameToSlug('Mary Jane Smith')).toBe('mary-jane-smith')
     expect(nameToSlug("O'Brien Mac")).toBe('obrien-mac')
+  })
+
+  it('matches Blizzard name + surname fields', () => {
+    expect(slugFromNameAndSurname('Daxan', 'Windfury')).toBe('daxan-windfury')
+    expect(slugFromNameAndSurname('Mary Jane', 'Smith')).toBe('mary-jane-smith')
   })
 
   it('rejects single names', () => {

@@ -15,7 +15,7 @@ There is **no account system** and **no required backend**. For local developmen
 
 ## Blizzard API
 
-WoW Forever characters are **realmless**. The character **slug** is `{firstname}-{surname}` in lowercase with a hyphen (for example `thrall-sonofdurotan`).
+WoW Forever characters are **realmless**. The character **slug** is `{name}-{surname}` in lowercase with hyphens (for example `daxan-windfury`; a multi-word given name becomes `mary-jane-smith`). Retail realm paths (`/profile/wow/character/{realm}/{name}`) always **404** on Forever.
 
 | Setting | Value (US) |
 |--------|------------|
@@ -34,9 +34,11 @@ Endpoints used (all `GET`, `Authorization: Bearer <token>`):
 - `/profile/wow/character/{slug}/pvp-summary`
 - `/profile/wow/character/{slug}/quests/completed`
 
-**404** usually means the character does not exist in the API, is **below level 10**, or has not **logged out** once after reaching level 10.
+**404** on the character summary usually means wrong **slug**, wrong **region/namespace**, the character is **below level 10**, or has not **logged out** once after reaching level 10. Blizzard may return **404 without a token** even when the real problem is missing auth — always send `Authorization: Bearer`.
 
-Obtain tokens via the [Blizzard Developer Portal](https://develop.battle.net/) using **client credentials** or authorization code flow. **Never commit** `CLIENT_ID` / `CLIENT_SECRET` or tokens.
+Obtain tokens via the [Blizzard Developer Portal](https://develop.battle.net/) using **client credentials** (redirect URL not required). **Never commit** `CLIENT_ID` / `CLIENT_SECRET` or tokens.
+
+Optional: set `VITE_BLIZZARD_REGION=eu` at build time for `eu.api.blizzard.com` / `profile-forever-eu` (default is `us`).
 
 ### Attribution
 
@@ -158,6 +160,37 @@ curl -u "CLIENT_ID:CLIENT_SECRET" -d grant_type=client_credentials https://oauth
 - **IndexedDB** in the browser caches API responses between visits.
 - **Refresh** bypasses local cache and asks the network again; it is **rate-limited in the UI** and on the proxy so a public demo does not burn your Blizzard quota.
 - Treat profile data as good enough for casual play for up to about **30 days** unless something changed in-game (Blizzard’s usual guidance for profile polling).
+
+## Troubleshooting (Mac Terminal smoke test)
+
+Use this to verify your **Client ID**, **Client Secret**, **slug**, and **namespace** before pasting a token into the site. Do not paste secrets into chat or commits.
+
+```bash
+# 1) Access token (~1 hour lifetime)
+curl -s -u "CLIENT_ID:CLIENT_SECRET" \
+  -d grant_type=client_credentials \
+  https://oauth.battle.net/token
+# Copy the "access_token" value from the JSON (not the whole response).
+
+# 2) Export token (paste the value only, not the word "Bearer")
+export TOKEN='paste_access_token_here'
+
+# 3) Slug: given name + surname from in-game, lowercased, hyphens (no realm)
+export SLUG='firstname-surname'
+
+# 4) Character summary — expect HTTP 200 + JSON (not bare "404")
+curl -sS -w "\nHTTP %{http_code}\n" \
+  -H "Authorization: Bearer $TOKEN" \
+  "https://us.api.blizzard.com/profile/wow/character/${SLUG}?namespace=profile-forever-us&locale=en_US"
+
+# 5) Sanity: wrong namespace often returns 401/403; missing token often returns 404
+curl -sS -o /dev/null -w "no token: %{http_code}\n" \
+  "https://us.api.blizzard.com/profile/wow/character/${SLUG}?namespace=profile-forever-us&locale=en_US"
+```
+
+**Known-good EU example** (may 404 on US host if that character is EU-only): slug `daxan-windfury` with `eu.api.blizzard.com` and `profile-forever-eu`.
+
+If step 4 returns **200** in Terminal but the GitHub Pages site fails, the token is fine and the issue is likely **browser CORS** — run `npm run dev` locally, or use the optional proxy described above.
 
 ## Contributing
 

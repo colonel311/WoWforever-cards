@@ -21,21 +21,37 @@ import type {
   CharacterProfile,
 } from './types'
 import { requiresUserToken } from '../lib/apiMode'
-import { ApiAuthError, CharacterNotFoundError } from './types'
+import {
+  API_HOST,
+  buildCharacterProfilePath,
+  LOCALE,
+  PROFILE_NAMESPACE,
+} from './blizzardConfig'
+import {
+  ApiAuthError,
+  CharacterNotFoundError,
+  messageForAuth,
+  messageForWrongNamespace,
+} from './errors'
 
-export const API_HOST = 'https://us.api.blizzard.com'
-export const PROFILE_NAMESPACE = 'profile-forever-us'
-export const LOCALE = 'en_US'
+export { API_HOST, LOCALE, PROFILE_NAMESPACE } from './blizzardConfig'
+export { buildCharacterProfilePath, buildCharacterProfileUrl } from './blizzardConfig'
 
 export function buildApiBase(): string {
   return import.meta.env.VITE_API_BASE?.replace(/\/$/, '') ?? API_HOST
 }
 
+interface BlizzardFetchOptions {
+  forceRefresh?: boolean
+  allow404?: boolean
+  slug?: string
+}
+
 async function blizzardFetch<T>(
   path: string,
   token: string,
-  options?: { forceRefresh?: boolean },
-): Promise<{ data: T; syncedAt: number; fromCache: boolean }> {
+  options?: BlizzardFetchOptions,
+): Promise<{ data: T; syncedAt: number; fromCache: boolean } | null> {
   const cacheKey = `fetch:${path}`
   if (!options?.forceRefresh) {
     const cached = await cacheGet<T>(cacheKey)
@@ -51,12 +67,17 @@ async function blizzardFetch<T>(
     url.searchParams.set('locale', LOCALE)
   }
 
+  const trimmedToken = token.trim()
   const headers: Record<string, string> = {}
-  if (token.trim()) {
-    headers.Authorization = `Bearer ${token.trim()}`
+  if (trimmedToken) {
+    headers.Authorization = `Bearer ${trimmedToken}`
   } else if (requiresUserToken()) {
-    throw new ApiAuthError('Add a Battle.net access token in settings.')
+    throw new ApiAuthError('Add a Battle.net access token in settings.', {
+      status: 0,
+      requestPath: path,
+    })
   }
+
   if (options?.forceRefresh) {
     headers['X-Force-Refresh'] = '1'
   }
@@ -73,14 +94,27 @@ async function blizzardFetch<T>(
   if (res.status === 429) {
     throw new Error('Rate limit reached. Try again later — refreshes are capped to protect the API.')
   }
+
+  const requestPath = url.pathname + url.search
+
   if (res.status === 401 || res.status === 403) {
-    throw new ApiAuthError('Invalid or expired Battle.net token. Check your credentials.')
+    const nsHint = messageForWrongNamespace(res.status)
+    throw new ApiAuthError(nsHint ?? messageForAuth(res.status, Boolean(trimmedToken)), {
+      status: res.status,
+      slug: options?.slug,
+      requestPath,
+    })
   }
+
   if (res.status === 404) {
-    throw new CharacterNotFoundError(path)
+    if (options?.allow404) return null
+    throw new CharacterNotFoundError(options?.slug ?? 'unknown', requestPath, {
+      hintNoToken: !trimmedToken,
+    })
   }
+
   if (!res.ok) {
-    throw new Error(`Blizzard API error ${res.status}: ${res.statusText}`)
+    throw new Error(`Blizzard API error ${res.status}: ${res.statusText} (${requestPath})`)
   }
 
   const data = (await res.json()) as T
@@ -97,21 +131,34 @@ async function fetchCharacterEndpoint<T>(
   slug: string,
   endpoint: string,
   token: string,
-  forceRefresh?: boolean,
-): Promise<{ data: T; meta: FetchBundleMeta }> {
-  const path = `/profile/wow/character/${encodeURIComponent(slug)}/${endpoint}`.replace(/\/$/, '')
-  const fullPath =
-    endpoint === ''
-      ? `/profile/wow/character/${encodeURIComponent(slug)}?namespace=${PROFILE_NAMESPACE}&locale=${LOCALE}`
-      : `${path}?namespace=${PROFILE_NAMESPACE}&locale=${LOCALE}`
-  const { data, syncedAt, fromCache } = await blizzardFetch<T>(fullPath, token, { forceRefresh })
-  return { data, meta: { syncedAt, fromCache } }
+  options?: { forceRefresh?: boolean; allow404?: boolean },
+): Promise<{ data: T | null; meta: FetchBundleMeta }> {
+  const fullPath = buildCharacterProfilePath(slug, endpoint)
+  const result = await blizzardFetch<T>(fullPath, token, {
+    forceRefresh: options?.forceRefresh,
+    allow404: options?.allow404,
+    slug,
+  })
+  if (!result) {
+    return { data: null, meta: { syncedAt: Date.now(), fromCache: false } }
+  }
+  return { data: result.data, meta: { syncedAt: result.syncedAt, fromCache: result.fromCache } }
 }
+
+const EMPTY_MEDIA: BlizzardCharacterMedia = { assets: [] }
+const EMPTY_EQUIPMENT: BlizzardEquipment = { equipped_items: [] }
+const EMPTY_PROFESSIONS: BlizzardProfessions = {}
+const EMPTY_SPECS: BlizzardSpecializations = {}
+const EMPTY_STATS: BlizzardStatistics = {}
+const EMPTY_PVP: BlizzardPvpSummary = {}
+const EMPTY_QUESTS: BlizzardQuestsCompleted = { quests: [] }
 
 export interface CharacterBundleResult {
   profile: CharacterProfile
   syncedAt: number
   fromCache: boolean
+  /** Set when the character summary returns 404 from Blizzard. */
+  notFoundMessage?: string
 }
 
 export async function fetchCharacterBundle(
@@ -121,89 +168,96 @@ export async function fetchCharacterBundle(
   options?: { forceRefresh?: boolean },
 ): Promise<CharacterBundleResult> {
   const force = options?.forceRefresh
-  try {
-    const [charRes, equipRes, profRes, specRes, statsRes, mediaRes, pvpRes, questRes] = await Promise.all([
-      fetchCharacterEndpoint<BlizzardCharacter>(slug, '', token, force),
-      fetchCharacterEndpoint<BlizzardEquipment>(slug, 'equipment', token, force),
-      fetchCharacterEndpoint<BlizzardProfessions>(slug, 'professions', token, force),
-      fetchCharacterEndpoint<BlizzardSpecializations>(slug, 'specializations', token, force),
-      fetchCharacterEndpoint<BlizzardStatistics>(slug, 'statistics', token, force),
-      fetchCharacterEndpoint<BlizzardCharacterMedia>(slug, 'character-media', token, force),
-      fetchCharacterEndpoint<BlizzardPvpSummary>(slug, 'pvp-summary', token, force),
-      fetchCharacterEndpoint<BlizzardQuestsCompleted>(slug, 'quests/completed', token, force),
-    ])
-
-    const equipment = mapEquipment(equipRes.data)
-    const media = mapMedia(mediaRes.data)
-    const profile = assembleProfile(
-      slug,
-      displayName,
-      charRes.data,
-      equipment,
-      media,
-      mapProfessions(profRes.data),
-      mapSpecializations(specRes.data),
-      mapStatistics(statsRes.data),
-      mapPvp(pvpRes.data),
-      mapQuests(questRes.data),
-    )
-
-    const syncedAt = Math.max(
-      charRes.meta.syncedAt,
-      equipRes.meta.syncedAt,
-      profRes.meta.syncedAt,
-      specRes.meta.syncedAt,
-      statsRes.meta.syncedAt,
-      mediaRes.meta.syncedAt,
-      pvpRes.meta.syncedAt,
-      questRes.meta.syncedAt,
-    )
-    const fromCache = [
-      charRes,
-      equipRes,
-      profRes,
-      specRes,
-      statsRes,
-      mediaRes,
-      pvpRes,
-      questRes,
-    ].every((r) => r.meta.fromCache)
-
-    const bundleKey = `${slug}:bundle`
-    await cacheSet(bundleKey, profile)
-
-    return { profile, syncedAt, fromCache }
-  } catch (e) {
-    if (e instanceof CharacterNotFoundError) {
-      return {
-        profile: {
-          slug,
-          displayName,
-          id: 0,
-          faction: null,
-          factionName: '',
-          race: '',
-          className: '',
-          level: 0,
-          experience: 0,
-          guildName: null,
-          lastLogin: null,
-          activeSpec: null,
-          portraitUrl: null,
-          renderUrl: null,
-          equipment: [],
-          gearLevel: null,
-          professions: [],
-          talentTrees: [],
-          statistics: {},
-          honorableKills: 0,
-          completedQuestIds: [],
-          notFound: true,
-        },
-        syncedAt: Date.now(),
-        fromCache: false,
-      }
+  const hintNoToken = !token.trim()
+  const charRes = await fetchCharacterEndpoint<BlizzardCharacter>(slug, '', token, {
+      forceRefresh: force,
+      allow404: true,
+  })
+  if (!charRes.data) {
+    return {
+      profile: notFoundProfile(slug, displayName),
+      syncedAt: charRes.meta.syncedAt,
+      fromCache: false,
+      notFoundMessage: new CharacterNotFoundError(slug, buildCharacterProfilePath(slug), {
+        hintNoToken,
+      }).message,
     }
-    throw e
+  }
+
+  const [equipRes, profRes, specRes, statsRes, mediaRes, pvpRes, questRes] = await Promise.all([
+      fetchCharacterEndpoint<BlizzardEquipment>(slug, 'equipment', token, { forceRefresh: force }),
+      fetchCharacterEndpoint<BlizzardProfessions>(slug, 'professions', token, { forceRefresh: force }),
+      fetchCharacterEndpoint<BlizzardSpecializations>(slug, 'specializations', token, { forceRefresh: force }),
+      fetchCharacterEndpoint<BlizzardStatistics>(slug, 'statistics', token, { forceRefresh: force }),
+      fetchCharacterEndpoint<BlizzardCharacterMedia>(slug, 'character-media', token, {
+        forceRefresh: force,
+        allow404: true,
+      }),
+      fetchCharacterEndpoint<BlizzardPvpSummary>(slug, 'pvp-summary', token, { forceRefresh: force }),
+      fetchCharacterEndpoint<BlizzardQuestsCompleted>(slug, 'quests/completed', token, {
+        forceRefresh: force,
+        allow404: true,
+      }),
+  ])
+
+  const equipment = mapEquipment(equipRes.data ?? EMPTY_EQUIPMENT)
+  const media = mapMedia(mediaRes.data ?? EMPTY_MEDIA)
+  const profile = assembleProfile(
+    slug,
+    displayName,
+    charRes.data,
+    equipment,
+    media,
+    mapProfessions(profRes.data ?? EMPTY_PROFESSIONS),
+    mapSpecializations(specRes.data ?? EMPTY_SPECS),
+    mapStatistics(statsRes.data ?? EMPTY_STATS),
+    mapPvp(pvpRes.data ?? EMPTY_PVP),
+    mapQuests(questRes.data ?? EMPTY_QUESTS),
+  )
+
+  const syncedAt = Math.max(
+    charRes.meta.syncedAt,
+    equipRes.meta.syncedAt,
+    profRes.meta.syncedAt,
+    specRes.meta.syncedAt,
+    statsRes.meta.syncedAt,
+    mediaRes.meta.syncedAt,
+    pvpRes.meta.syncedAt,
+    questRes.meta.syncedAt,
+  )
+  const fromCache = [charRes, equipRes, profRes, specRes, statsRes, mediaRes, pvpRes, questRes].every(
+    (r) => r.meta.fromCache,
+  )
+
+  const bundleKey = `${slug}:bundle`
+  await cacheSet(bundleKey, profile)
+
+  return { profile, syncedAt, fromCache }
+}
+
+function notFoundProfile(slug: string, displayName: string): CharacterProfile {
+  return {
+    slug,
+    displayName,
+    id: 0,
+    faction: null,
+    factionName: '',
+    race: '',
+    className: '',
+    level: 0,
+    experience: 0,
+    guildName: null,
+    lastLogin: null,
+    activeSpec: null,
+    portraitUrl: null,
+    renderUrl: null,
+    equipment: [],
+    gearLevel: null,
+    professions: [],
+    talentTrees: [],
+    statistics: {},
+    honorableKills: 0,
+    completedQuestIds: [],
+    notFound: true,
   }
 }
