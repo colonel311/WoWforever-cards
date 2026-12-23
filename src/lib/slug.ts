@@ -7,16 +7,31 @@ function slugPart(part: string): string {
 }
 
 /**
- * WoW Forever slug: first name + surname, lowercase, joined with hyphens.
+ * WoW Forever API slug: `{name}-{surname}` (lowercase, hyphens).
+ * Multi-word given names become multiple segments before the surname hyphen.
  * "Daxan Windfury" → daxan-windfury; "Mary Jane Smith" → mary-jane-smith
  */
 export function nameToSlug(displayName: string): string | null {
   const trimmed = displayName.trim().replace(/\s+/g, ' ')
   const rawParts = trimmed.split(' ').filter(Boolean)
   if (rawParts.length < 2) return null
-  const parts = rawParts.map(slugPart).filter(Boolean)
-  if (parts.length < 2) return null
-  return parts.join('-')
+  const surname = slugPart(rawParts.pop()!)
+  const nameSegments = rawParts.map(slugPart).filter(Boolean)
+  if (nameSegments.length === 0 || !surname) return null
+  return `${nameSegments.join('-')}-${surname}`
+}
+
+/** Build the slug Blizzard uses when `name` and `surname` are separate profile fields. */
+export function slugFromNameAndSurname(name: string, surname: string): string {
+  const namePart = name
+    .trim()
+    .split(/\s+/)
+    .map(slugPart)
+    .filter(Boolean)
+    .join('-')
+  const surnamePart = slugPart(surname)
+  if (!namePart || !surnamePart) return ''
+  return `${namePart}-${surnamePart}`
 }
 
 export function slugToDisplay(slug: string): string {

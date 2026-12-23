@@ -50,7 +50,10 @@ export function useCharacterProfile(
       setSyncedAt(result.syncedAt)
       setFromCache(result.fromCache)
       if (result.profile.notFound) {
-        setError('Character not found or below level 10. They must log out once after reaching level 10.')
+        setError(
+          result.notFoundMessage ??
+            'Character not found or below level 10. They must log out once after reaching level 10.',
+        )
       }
     } catch (e) {
       if (e instanceof ApiAuthError) setError(e.message)
