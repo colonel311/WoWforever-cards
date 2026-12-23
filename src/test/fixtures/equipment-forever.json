@@ -1,0 +1,27 @@
+{
+  "equipped_items": [
+    {
+      "slot": { "type": "HEAD", "name": "Head" },
+      "name": "Worn Leather Cap",
+      "quality": { "type": "COMMON", "name": "Common" },
+      "level": { "value": 5, "display_string": "Item Level 5" },
+      "requirements": { "level": { "value": 3, "display_string": "Requires Level 3" } },
+      "item": {
+        "id": 120035,
+        "key": { "href": "https://us.api.blizzard.com/data/wow/item/120035?namespace=static-forever-us" }
+      }
+    },
+    {
+      "slot": { "type": "CHEST", "name": "Chest" },
+      "name": "Rough Tunic",
+      "quality": { "type": "COMMON", "name": "Common" },
+      "level": { "value": 8 },
+      "requirements": { "level": { "value": 8 } },
+      "item": { "id": 120055, "key": { "href": "https://us.api.blizzard.com/data/wow/item/120055?namespace=static-forever-us" } }
+    },
+    {
+      "slot": { "type": "MAIN_HAND", "name": "Main Hand" },
+      "item": { "id": 25, "key": { "href": "https://us.api.blizzard.com/data/wow/item/25?namespace=static-forever-us" } }
+    }
+  ]
+}

@@ -41,14 +41,14 @@ export function mapEquipment(raw: BlizzardEquipment): EquippedItem[] {
   const mapped = (raw.equipped_items ?? []).map((row) => {
     const slotKey = row.slot?.type ?? 'UNKNOWN'
     const slot = SLOT_TYPE_MAP[slotKey] ?? slotKey.toLowerCase()
-    const item = row.item
-  return {
+    const nested = row.item
+    return {
       slot,
       slotLabel: slotLabel(slot),
-      name: item?.name,
-      quality: item?.quality?.type,
-      itemLevel: item?.level?.value,
-      requiredLevel: item?.requirements?.level?.value,
+      name: row.name ?? nested?.name,
+      quality: row.quality?.type ?? nested?.quality?.type,
+      itemLevel: row.level?.value ?? nested?.level?.value,
+      requiredLevel: row.requirements?.level?.value ?? nested?.requirements?.level?.value,
     }
   })
   return normalizeEquipmentList(mapped)
