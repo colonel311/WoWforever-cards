@@ -21,14 +21,23 @@ export interface BlizzardCharacter {
   specializations?: { href: string }
 }
 
+/** Row-level item fields match retail/Forever equipment summaries; `item` is often id/key only. */
+export interface BlizzardItemReference {
+  id?: number
+  key?: { href: string }
+  name?: string
+  quality?: { type: string; name?: string }
+  level?: { value: number; display_string?: string }
+  requirements?: { level?: { value: number; display_string?: string } }
+}
+
 export interface BlizzardEquipmentSlot {
   slot: { type: string; name: string }
-  item?: {
-    name: string
-    quality?: { type: string }
-    level?: { value: number }
-    requirements?: { level?: { value: number } }
-  }
+  name?: string
+  quality?: { type: string; name?: string }
+  level?: { value: number; display_string?: string }
+  requirements?: { level?: { value: number; display_string?: string } }
+  item?: BlizzardItemReference
   enchantments?: unknown[]
 }
 
