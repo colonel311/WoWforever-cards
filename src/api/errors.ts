@@ -1,4 +1,4 @@
-import { API_HOST, PROFILE_NAMESPACE } from './blizzardConfig'
+import { getActiveRegionConfig } from './blizzardConfig'
 
 export type BlizzardErrorKind = 'auth' | 'not_found' | 'namespace' | 'rate_limit' | 'network' | 'other'
 
@@ -31,12 +31,13 @@ export class ApiAuthError extends BlizzardApiError {
 
 export class CharacterNotFoundError extends BlizzardApiError {
   constructor(slug: string, requestPath: string, options?: { hintNoToken?: boolean }) {
+    const { apiHost, profileNamespace } = getActiveRegionConfig()
     const parts = [
       `Blizzard returned 404 for Forever character slug "${slug}".`,
       options?.hintNoToken
         ? 'No bearer token was sent — Blizzard may return 404 instead of 401. Paste a client-credentials access_token and save.'
         : 'Usual causes: wrong slug (must be {name}-{surname}, lowercase hyphens), character under level 10, has not logged out once after hitting level 10, or wrong region (this app uses ' +
-          `${API_HOST} / ${PROFILE_NAMESPACE}).`,
+          `${apiHost} / ${profileNamespace}).`,
       `Request: ${requestPath}`,
     ]
     super('not_found', parts.join(' '), { status: 404, slug, requestPath })
@@ -46,9 +47,10 @@ export class CharacterNotFoundError extends BlizzardApiError {
 
 export function messageForWrongNamespace(status: number): string | null {
   if (status !== 403 && status !== 401) return null
+  const { apiHost, profileNamespace } = getActiveRegionConfig()
   return (
     `Blizzard returned ${status}. If you used retail namespace (profile-us) in curl, Forever needs ` +
-    `${PROFILE_NAMESPACE} on ${API_HOST}. Wrong or closed namespaces often return 403.`
+    `${profileNamespace} on ${apiHost}. Wrong or closed namespaces often return 403.`
   )
 }
 

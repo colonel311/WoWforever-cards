@@ -5,12 +5,15 @@ import { ApiAuthError } from '../api/types'
 import { requiresUserToken } from '../lib/apiMode'
 import { cacheClearCharacter } from '../lib/cache'
 import { checkRefreshAllowed, recordRefresh } from '../lib/refreshLimit'
+import type { BlizzardRegion } from '../api/regionConfig'
+import type { NotFoundDiagnostics } from '../lib/notFoundDiagnostics'
 import { nameToSlug } from '../lib/slug'
 
 export interface UseCharacterProfileResult {
   profile: CharacterProfile | null
   loading: boolean
   error: string | null
+  notFoundDiagnostics: NotFoundDiagnostics | null
   syncedAt: number | null
   fromCache: boolean
   refresh: () => void
@@ -19,12 +22,14 @@ export interface UseCharacterProfileResult {
 export function useCharacterProfile(
   displayName: string,
   token: string,
+  region: BlizzardRegion,
 ): UseCharacterProfileResult {
   const [profile, setProfile] = useState<CharacterProfile | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [syncedAt, setSyncedAt] = useState<number | null>(null)
   const [fromCache, setFromCache] = useState(false)
+  const [notFoundDiagnostics, setNotFoundDiagnostics] = useState<NotFoundDiagnostics | null>(null)
   const [refreshKey, setRefreshKey] = useState(0)
   const refresh = useCallback(async () => {
     const slug = nameToSlug(displayName)
@@ -40,16 +45,19 @@ export function useCharacterProfile(
     }
     setLoading(true)
     setError(null)
+    setNotFoundDiagnostics(null)
     try {
       const force = refreshKey > 0
       if (force) await cacheClearCharacter(slug)
       const result = await fetchCharacterBundle(slug, displayName.trim(), token, {
         forceRefresh: force,
+        region,
       })
       setProfile(result.profile)
       setSyncedAt(result.syncedAt)
       setFromCache(result.fromCache)
       if (result.profile.notFound) {
+        setNotFoundDiagnostics(result.notFoundDiagnostics ?? null)
         setError(
           result.notFoundMessage ??
             'Character not found or below level 10. They must log out once after reaching level 10.',
@@ -59,14 +67,15 @@ export function useCharacterProfile(
       if (e instanceof ApiAuthError) setError(e.message)
       else setError(e instanceof Error ? e.message : 'Unknown error')
       setProfile(null)
+      setNotFoundDiagnostics(null)
     } finally {
       setLoading(false)
     }
-  }, [displayName, token, refreshKey])
+  }, [displayName, token, region, refreshKey])
 
   useEffect(() => {
     void refresh()
-  }, [displayName, token, refreshKey])
+  }, [refresh])
 
   const manualRefresh = useCallback(() => {
     const check = checkRefreshAllowed()
@@ -79,6 +88,7 @@ export function useCharacterProfile(
     profile,
     loading,
     error,
+    notFoundDiagnostics,
     syncedAt,
     fromCache,
     refresh: manualRefresh,

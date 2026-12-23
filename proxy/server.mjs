@@ -8,6 +8,7 @@
  *   PROXY_CACHE_TTL_MS — default 3600000 (1h)
  *   PROXY_MAX_REQUESTS_PER_MINUTE — default 40
  *   PROXY_MAX_FORCE_REFRESH_PER_DAY — default 8 per IP
+ *
  */
 import http from 'node:http'
 
@@ -92,7 +93,10 @@ function recordForceRefresh(ip) {
 
 function sendJson(res, status, body, origin) {
   const headers = { 'Content-Type': 'application/json' }
-  if (origin) headers['Access-Control-Allow-Origin'] = origin
+  if (origin) {
+    headers['Access-Control-Allow-Origin'] = origin
+    headers['Access-Control-Allow-Methods'] = 'GET, OPTIONS'
+  }
   headers['Access-Control-Allow-Headers'] = 'Content-Type, X-Force-Refresh, Battlenet-Namespace'
   res.writeHead(status, headers)
   res.end(JSON.stringify(body))

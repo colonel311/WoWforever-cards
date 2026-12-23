@@ -3,11 +3,13 @@ import { buildWhereToGoNext } from '../lib/suggestions'
 import {
   getActiveCharacter,
   getStoredCharacters,
-  getStoredToken,
   setActiveCharacter,
   setStoredCharacters,
   setStoredToken,
 } from '../lib/storage'
+import { getStoredToken } from '../lib/storage'
+import { PortfolioBanner } from '../components/PortfolioBanner'
+import { isPortfolioDemo } from '../lib/apiMode'
 import { isValidDisplayName } from '../lib/slug'
 import { useCharacterProfile } from '../hooks/useCharacterProfile'
 import { CharacterHeader } from '../components/CharacterHeader'
@@ -16,12 +18,16 @@ import { SyncBanner } from '../components/SyncBanner'
 import { Banner } from '../components/Banner'
 import { WhereToGoPanel } from '../components/WhereToGoPanel'
 import { TokenSettings } from '../components/TokenSettings'
-import { showTokenUi } from '../lib/apiMode'
+import { RegionSelector, readInitialRegion } from '../components/RegionSelector'
+import { CharacterNotFoundPanel } from '../components/CharacterNotFoundPanel'
+import type { BlizzardRegion } from '../api/regionConfig'
+import { isHostedApi, showTokenUi } from '../lib/apiMode'
 import { cacheClearAll } from '../lib/cache'
 import { normalizeAccessToken } from '../lib/normalizeToken'
 import { checkRefreshAllowed, clearRefreshLog } from '../lib/refreshLimit'
 
 export function MyCharacterPage() {
+  const [region, setRegion] = useState<BlizzardRegion>(readInitialRegion)
   const [token, setToken] = useState(getStoredToken)
   const [characters, setCharacters] = useState<string[]>(() => {
     const stored = getStoredCharacters()
@@ -31,13 +37,16 @@ export function MyCharacterPage() {
   })
   const [active, setActive] = useState(getActiveCharacter)
   const [nameInput, setNameInput] = useState(active)
-
   useEffect(() => {
     if (active) setNameInput(active)
   }, [active])
 
   const displayName = active || nameInput
-  const { profile, loading, error, syncedAt, refresh } = useCharacterProfile(displayName, token)
+  const { profile, loading, error, notFoundDiagnostics, syncedAt, refresh } = useCharacterProfile(
+    displayName,
+    token,
+    region,
+  )
   const refreshCheck = checkRefreshAllowed()
 
   const suggestions = useMemo(
@@ -82,7 +91,16 @@ export function MyCharacterPage() {
 
   return (
     <div className="page my-character">
-      {showTokenUi() && <TokenSettings token={token} onSave={saveToken} />}
+      {isPortfolioDemo() && <PortfolioBanner />}
+      {showTokenUi() && (
+        <>
+          <TokenSettings token={token} onSave={saveToken} advanced />
+          <RegionSelector region={region} onChange={setRegion} />
+        </>
+      )}
+      {isHostedApi() && !isPortfolioDemo() && (
+        <RegionSelector region={region} onChange={setRegion} />
+      )}
       <SyncBanner
         syncedAt={syncedAt}
         loading={loading}
@@ -123,7 +141,10 @@ export function MyCharacterPage() {
         </div>
       </section>
 
-      {error && (
+      {notFoundDiagnostics && profile?.notFound && (
+        <CharacterNotFoundPanel diagnostics={notFoundDiagnostics} />
+      )}
+      {error && !notFoundDiagnostics && (
         <Banner variant="error" title="Could not load character">
           <p>{error}</p>
         </Banner>

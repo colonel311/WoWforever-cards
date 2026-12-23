@@ -1,9 +1,9 @@
-/** Normalize for API slug: lowercase, apostrophes removed, non-alphanumerics dropped. */
+/** Normalize for API slug: lowercase; keep Unicode letters/digits; path is URL-encoded in requests. */
 function slugPart(part: string): string {
   return part
     .toLowerCase()
     .replace(/'/g, '')
-    .replace(/[^a-z0-9]/g, '')
+    .replace(/[^\p{L}\p{N}]/gu, '')
 }
 
 /**

@@ -11,16 +11,20 @@ import {
 } from '../lib/storage'
 import { evaluatePartyMembers, buildSessionGuide, type PartyMemberState } from '../lib/party'
 import { TokenSettings } from '../components/TokenSettings'
+import { PortfolioBanner } from '../components/PortfolioBanner'
 import { SyncBanner } from '../components/SyncBanner'
 import { Banner } from '../components/Banner'
 import { PartyCard } from '../components/PartyCard'
 import { WhereToGoPanel } from '../components/WhereToGoPanel'
-import { requiresUserToken, showTokenUi } from '../lib/apiMode'
+import { isHostedApi, isPortfolioDemo, requiresUserToken, showTokenUi } from '../lib/apiMode'
 import { cacheClearAll } from '../lib/cache'
 import { normalizeAccessToken } from '../lib/normalizeToken'
 import { checkRefreshAllowed, clearRefreshLog, recordRefresh } from '../lib/refreshLimit'
+import { RegionSelector, readInitialRegion } from '../components/RegionSelector'
+import type { BlizzardRegion } from '../api/regionConfig'
 
 export function PartyPage() {
+  const [region, setRegion] = useState<BlizzardRegion>(readInitialRegion)
   const [token, setToken] = useState(getStoredToken)
   const [pinnedMe, setPinnedMe] = useState('')
   const [slots, setSlots] = useState<PartySlot[]>(getPartySlots)
@@ -29,7 +33,6 @@ export function PartyPage() {
   const [loading, setLoading] = useState(false)
   const [syncedAt, setSyncedAt] = useState<number | null>(null)
   const [errors, setErrors] = useState<(string | null)[]>([null, null, null, null])
-
   const persistSlots = (next: PartySlot[]) => {
     setSlots(next)
     setPartySlots(next)
@@ -48,7 +51,10 @@ export function PartyPage() {
       if (pinnedMe.trim()) {
         const slug = nameToSlug(pinnedMe)
         if (slug) {
-          const res = await fetchCharacterBundle(slug, pinnedMe.trim(), token, { forceRefresh: force })
+          const res = await fetchCharacterBundle(slug, pinnedMe.trim(), token, {
+            forceRefresh: force,
+            region,
+          })
           setPinnedProfile(res.profile)
           latestSync = Math.max(latestSync, res.syncedAt)
         }
@@ -63,7 +69,7 @@ export function PartyPage() {
         }
         const slug = nameToSlug(name)!
         try {
-          const res = await fetchCharacterBundle(slug, name, token, { forceRefresh: force })
+          const res = await fetchCharacterBundle(slug, name, token, { forceRefresh: force, region })
           nextProfiles.push(res.profile)
           latestSync = Math.max(latestSync, res.syncedAt)
           if (res.profile.notFound) {
@@ -82,7 +88,7 @@ export function PartyPage() {
       setSyncedAt(latestSync || null)
       setLoading(false)
     },
-    [token, slots, pinnedMe],
+    [token, slots, pinnedMe, region],
   )
 
   const memberStates: PartyMemberState[] = slots.map((s, i) => {
@@ -112,17 +118,21 @@ export function PartyPage() {
 
   return (
     <div className="page party-page">
+      {isPortfolioDemo() && <PortfolioBanner />}
       {showTokenUi() && (
-        <TokenSettings
-          token={token}
-          onSave={(t) => {
+        <>
+          <TokenSettings token={token} onSave={(t) => {
             const normalized = normalizeAccessToken(t)
             setStoredToken(normalized)
             setToken(normalized)
             clearRefreshLog()
             void cacheClearAll()
-          }}
-        />
+          }} advanced />
+          <RegionSelector region={region} onChange={setRegion} />
+        </>
+      )}
+      {isHostedApi() && !isPortfolioDemo() && (
+        <RegionSelector region={region} onChange={setRegion} />
       )}
       <div className="party-toolbar">
         <label className="pinned-me">

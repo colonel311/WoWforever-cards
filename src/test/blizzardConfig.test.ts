@@ -3,13 +3,13 @@ import {
   buildCharacterProfilePath,
   buildCharacterProfileUrl,
   FOREVER_API_SMOKE_SLUG,
-  PROFILE_NAMESPACE,
-} from '../api/blizzardConfig'
+  getRegionConfig,
+} from '../api/regionConfig'
 
 describe('blizzard Forever profile URLs', () => {
   it('builds realmless character summary path', () => {
     expect(buildCharacterProfilePath('daxan-windfury')).toBe(
-      `/profile/wow/character/daxan-windfury?namespace=${PROFILE_NAMESPACE}&locale=en_US`,
+      `/profile/wow/character/daxan-windfury?namespace=${getRegionConfig('us').profileNamespace}&locale=en_US`,
     )
   })
 
@@ -18,7 +18,7 @@ describe('blizzard Forever profile URLs', () => {
       '/profile/wow/character/mary-jane-smith/equipment',
     )
     expect(buildCharacterProfilePath('mary-jane-smith', 'equipment')).toContain(
-      `namespace=${PROFILE_NAMESPACE}`,
+      `namespace=${getRegionConfig('us').profileNamespace}`,
     )
   })
 
