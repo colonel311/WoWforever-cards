@@ -1,4 +1,10 @@
-import { MUSE_AUTH_DOC, README_TROUBLESHOOTING, buildNotFoundChecklist, type NotFoundDiagnostics } from '../lib/notFoundDiagnostics'
+import {
+  MUSE_AUTH_DOC,
+  README_TROUBLESHOOTING,
+  SELF_HOST_DOC,
+  buildNotFoundChecklist,
+  type NotFoundDiagnostics,
+} from '../lib/notFoundDiagnostics'
 import { Banner } from './Banner'
 
 interface CharacterNotFoundPanelProps {
@@ -22,8 +28,12 @@ export function CharacterNotFoundPanel({ diagnostics: d, compact }: CharacterNot
           Terminal smoke test (README)
         </a>
         {' · '}
+        <a href={SELF_HOST_DOC} target="_blank" rel="noreferrer">
+          Self-hosting guide
+        </a>
+        {' · '}
         <a href={MUSE_AUTH_DOC} target="_blank" rel="noreferrer">
-          Muse vs Bring Your Own token
+          Muse vs operator credentials
         </a>
       </p>
     </Banner>

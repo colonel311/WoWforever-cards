@@ -13,15 +13,12 @@ export function TokenSettings({ token, onSave, advanced }: TokenSettingsProps) {
   return (
     <details className="token-settings" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary>
-        {advanced ? 'Advanced: paste client_credentials token' : 'Battle.net access token (bring your own)'}
+        {advanced ? 'Operator debug: paste API access token' : 'Battle.net access token (bring your own)'}
       </summary>
       <p className="hint">
-        Create a{' '}
-        <a href="https://develop.battle.net/access/clients" target="_blank" rel="noreferrer">
-          Battle.net API client
-        </a>
-        , then paste a client-credentials or user token. Stored only in your browser (localStorage).
-        Never commit secrets.
+        For normal use, run <code>proxy/server.mjs</code> with Client ID/Secret and set{' '}
+        <code>VITE_API_BASE</code> instead of pasting tokens. This field is for local operator debugging
+        only.
       </p>
       <label className="sr-only" htmlFor="bnet-token">
         Access token

@@ -4,19 +4,19 @@ import type { CharacterProfile } from '../api/types'
 import { nameToSlug, isValidDisplayName } from '../lib/slug'
 import {
   getPartySlots,
+  getStoredToken,
   setPartySlots,
   setStoredToken,
   type PartySlot,
 } from '../lib/storage'
 import { evaluatePartyMembers, buildSessionGuide, type PartyMemberState } from '../lib/party'
 import { TokenSettings } from '../components/TokenSettings'
-import { BattleNetLogin } from '../components/BattleNetLogin'
-import { useBattleNetAuth } from '../hooks/useBattleNetAuth'
+import { PortfolioBanner } from '../components/PortfolioBanner'
 import { SyncBanner } from '../components/SyncBanner'
 import { Banner } from '../components/Banner'
 import { PartyCard } from '../components/PartyCard'
 import { WhereToGoPanel } from '../components/WhereToGoPanel'
-import { requiresUserToken, showTokenUi } from '../lib/apiMode'
+import { isHostedApi, isPortfolioDemo, requiresUserToken, showTokenUi } from '../lib/apiMode'
 import { cacheClearAll } from '../lib/cache'
 import { normalizeAccessToken } from '../lib/normalizeToken'
 import { checkRefreshAllowed, clearRefreshLog, recordRefresh } from '../lib/refreshLimit'
@@ -25,8 +25,7 @@ import type { BlizzardRegion } from '../api/regionConfig'
 
 export function PartyPage() {
   const [region, setRegion] = useState<BlizzardRegion>(readInitialRegion)
-  const auth = useBattleNetAuth(region)
-  const token = auth.apiToken
+  const [token, setToken] = useState(getStoredToken)
   const [pinnedMe, setPinnedMe] = useState('')
   const [slots, setSlots] = useState<PartySlot[]>(getPartySlots)
   const [profiles, setProfiles] = useState<(CharacterProfile | null)[]>([null, null, null, null])
@@ -119,33 +118,21 @@ export function PartyPage() {
 
   return (
     <div className="page party-page">
+      {isPortfolioDemo() && <PortfolioBanner />}
       {showTokenUi() && (
         <>
-          <BattleNetLogin
-            oauthReady={auth.oauthReady}
-            loggedIn={auth.loggedInWithBattleNet}
-            battleTag={auth.userSession?.battleTag}
-            onLogin={() => void auth.login()}
-            onLogout={auth.logout}
-            characters={auth.characters}
-            charactersLoading={auth.charactersLoading}
-            onPickCharacter={(name) => setPinnedMe(name)}
-          />
+          <TokenSettings token={token} onSave={(t) => {
+            const normalized = normalizeAccessToken(t)
+            setStoredToken(normalized)
+            setToken(normalized)
+            clearRefreshLog()
+            void cacheClearAll()
+          }} advanced />
           <RegionSelector region={region} onChange={setRegion} />
-          {!auth.loggedInWithBattleNet && (
-            <TokenSettings
-              token={auth.byoToken}
-              advanced
-              onSave={(t) => {
-                const normalized = normalizeAccessToken(t)
-                setStoredToken(normalized)
-                auth.setByoToken(normalized)
-                clearRefreshLog()
-                void cacheClearAll()
-              }}
-            />
-          )}
         </>
+      )}
+      {isHostedApi() && !isPortfolioDemo() && (
+        <RegionSelector region={region} onChange={setRegion} />
       )}
       <div className="party-toolbar">
         <label className="pinned-me">

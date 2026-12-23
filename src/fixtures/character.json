@@ -1,0 +1,12 @@
+{
+  "id": 1001,
+  "name": "Thrall",
+  "surname": "Example",
+  "faction": { "type": "HORDE", "name": "Horde" },
+  "race": { "name": "Orc", "id": 2 },
+  "character_class": { "name": "Shaman", "id": 7 },
+  "level": 24,
+  "experience": 12000,
+  "guild": { "name": "Horde Honor", "id": 1 },
+  "last_login_timestamp": 1700000000000
+}

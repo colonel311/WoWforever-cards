@@ -7,8 +7,9 @@ import {
   setStoredCharacters,
   setStoredToken,
 } from '../lib/storage'
-import { useBattleNetAuth } from '../hooks/useBattleNetAuth'
-import { BattleNetLogin } from '../components/BattleNetLogin'
+import { getStoredToken } from '../lib/storage'
+import { PortfolioBanner } from '../components/PortfolioBanner'
+import { isPortfolioDemo } from '../lib/apiMode'
 import { isValidDisplayName } from '../lib/slug'
 import { useCharacterProfile } from '../hooks/useCharacterProfile'
 import { CharacterHeader } from '../components/CharacterHeader'
@@ -20,14 +21,14 @@ import { TokenSettings } from '../components/TokenSettings'
 import { RegionSelector, readInitialRegion } from '../components/RegionSelector'
 import { CharacterNotFoundPanel } from '../components/CharacterNotFoundPanel'
 import type { BlizzardRegion } from '../api/regionConfig'
-import { showTokenUi } from '../lib/apiMode'
+import { isHostedApi, showTokenUi } from '../lib/apiMode'
 import { cacheClearAll } from '../lib/cache'
 import { normalizeAccessToken } from '../lib/normalizeToken'
 import { checkRefreshAllowed, clearRefreshLog } from '../lib/refreshLimit'
 
 export function MyCharacterPage() {
   const [region, setRegion] = useState<BlizzardRegion>(readInitialRegion)
-  const auth = useBattleNetAuth(region)
+  const [token, setToken] = useState(getStoredToken)
   const [characters, setCharacters] = useState<string[]>(() => {
     const stored = getStoredCharacters()
     const active = getActiveCharacter()
@@ -43,7 +44,7 @@ export function MyCharacterPage() {
   const displayName = active || nameInput
   const { profile, loading, error, notFoundDiagnostics, syncedAt, refresh } = useCharacterProfile(
     displayName,
-    auth.apiToken,
+    token,
     region,
   )
   const refreshCheck = checkRefreshAllowed()
@@ -56,20 +57,9 @@ export function MyCharacterPage() {
   const saveToken = (t: string) => {
     const normalized = normalizeAccessToken(t)
     setStoredToken(normalized)
-    auth.setByoToken(normalized)
+    setToken(normalized)
     clearRefreshLog()
     void cacheClearAll()
-  }
-
-  const pickAccountCharacter = (name: string) => {
-    setNameInput(name)
-    setActive(name)
-    setActiveCharacter(name)
-    if (!characters.includes(name)) {
-      const next = [...characters, name]
-      setCharacters(next)
-      setStoredCharacters(next)
-    }
   }
 
   const addCharacter = () => {
@@ -101,23 +91,15 @@ export function MyCharacterPage() {
 
   return (
     <div className="page my-character">
+      {isPortfolioDemo() && <PortfolioBanner />}
       {showTokenUi() && (
         <>
-          <BattleNetLogin
-            oauthReady={auth.oauthReady}
-            loggedIn={auth.loggedInWithBattleNet}
-            battleTag={auth.userSession?.battleTag}
-            onLogin={() => void auth.login()}
-            onLogout={auth.logout}
-            characters={auth.characters}
-            charactersLoading={auth.charactersLoading}
-            onPickCharacter={pickAccountCharacter}
-          />
+          <TokenSettings token={token} onSave={saveToken} advanced />
           <RegionSelector region={region} onChange={setRegion} />
-          {!auth.loggedInWithBattleNet && (
-            <TokenSettings token={auth.byoToken} onSave={saveToken} advanced />
-          )}
         </>
+      )}
+      {isHostedApi() && !isPortfolioDemo() && (
+        <RegionSelector region={region} onChange={setRegion} />
       )}
       <SyncBanner
         syncedAt={syncedAt}

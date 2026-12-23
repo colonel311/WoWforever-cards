@@ -6,6 +6,7 @@ import { describeRegionProbe } from '../api/regionProbe'
 export const README_TROUBLESHOOTING =
   'https://github.com/colonel311/WoWforever-cards#troubleshooting-mac-terminal-smoke-test'
 
+export const SELF_HOST_DOC = 'https://github.com/colonel311/WoWforever-cards/blob/main/docs/self-host.md'
 export const MUSE_AUTH_DOC = 'https://github.com/colonel311/WoWforever-cards/blob/main/docs/muse-vs-byo-auth.md'
 
 export interface NotFoundDiagnostics {
@@ -35,12 +36,12 @@ export function buildNotFoundChecklist(d: NotFoundDiagnostics): string[] {
   }
   if (d.account?.likelyClientCredentialsOnly) {
     items.push(
-      'Your token looks like client credentials (account API returned 401/403). Muse-style apps often use Battle.net login (user token + wow.profile) and /profile/user/wow — different from our public slug lookup.',
-    )
-    items.push(
-      'Public /profile/wow/character/{slug} should still work with client credentials per community docs. If curl 404s with a fresh token, compare Muse’s exact request URL and try the same Client ID Muse uses for token curl.',
+      'Token looks like client_credentials (account API /profile/user/wow returned 401/403). That is normal. Public slug lookup should still work — if not, check operator Client ID and compare Muse network URL.',
     )
   }
+  items.push(
+    'Self-host: run proxy/server.mjs with BLIZZARD_CLIENT_ID/SECRET and VITE_API_BASE — visitors only enter names.',
+  )
   if (d.account?.matchingSlug) {
     items.push(
       `Your Battle.net account lists this toon as ${d.account.matchingSlug.name} ${d.account.matchingSlug.surname} (slug ${d.account.matchingSlug.slug}). If that slug differs, use it in the app.`,

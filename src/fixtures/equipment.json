@@ -1,0 +1,27 @@
+{
+  "equipped_items": [
+    {
+      "slot": { "type": "HEAD", "name": "Head" },
+      "item": {
+        "name": "Cracked Helm",
+        "quality": { "type": "COMMON" },
+        "requirements": { "level": { "value": 12 } }
+      }
+    },
+    {
+      "slot": { "type": "CHEST", "name": "Chest" },
+      "item": {
+        "name": "Rough Tunic",
+        "quality": { "type": "COMMON" },
+        "requirements": { "level": { "value": 8 } }
+      }
+    },
+    {
+      "slot": { "type": "MAIN_HAND", "name": "Main Hand" }
+    },
+    {
+      "slot": { "type": "SHIRT", "name": "Shirt" },
+      "item": { "name": "White Shirt", "requirements": { "level": { "value": 1 } } }
+    }
+  ]
+}

@@ -1,7 +1,6 @@
 import { NavLink, Route, Routes } from 'react-router-dom'
 import { MyCharacterPage } from './pages/MyCharacterPage'
 import { PartyPage } from './pages/PartyPage'
-import { OAuthCallbackPage } from './pages/OAuthCallbackPage'
 
 export default function App() {
   return (
@@ -22,7 +21,6 @@ export default function App() {
         <Routes>
           <Route path="/" element={<MyCharacterPage />} />
           <Route path="/party" element={<PartyPage />} />
-          <Route path="/oauth/callback" element={<OAuthCallbackPage />} />
         </Routes>
       </main>
     </div>

@@ -21,7 +21,8 @@ import type {
   BlizzardStatistics,
   CharacterProfile,
 } from './types'
-import { requiresUserToken } from '../lib/apiMode'
+import { isPortfolioDemo, requiresUserToken } from '../lib/apiMode'
+import { buildDemoBundle } from '../lib/demoProfile'
 import { getActiveRegionConfig } from './blizzardConfig'
 import {
   buildCharacterProfilePath,
@@ -211,6 +212,10 @@ export async function fetchCharacterBundle(
   token: string,
   options?: { forceRefresh?: boolean; region?: BlizzardRegion },
 ): Promise<CharacterBundleResult> {
+  if (isPortfolioDemo()) {
+    return buildDemoBundle(slug, displayName.trim() || slug)
+  }
+
   const force = options?.forceRefresh
   const region = options?.region ?? getStoredRegion()
 

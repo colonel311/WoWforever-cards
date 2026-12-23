@@ -4,7 +4,7 @@
 
 Open-source **single-page app (SPA)** for **World of Warcraft: Forever** character sheets and a **party session guide**. Built with **React**, **TypeScript**, and **Vite**. Data comes from the official **Blizzard Battle.net API** (HTTP API — Blizzard’s web service for game profile data). **MIT licensed.**
 
-There is **no account system** and **no required backend**. For local development you **bring your own OAuth bearer token** (short-lived access credential from Blizzard). An optional **Node proxy** example can hide your **client secret** (the private half of a Battle.net API app) when you deploy.
+Designed as a **downloadable / self-hosted** app: you run a tiny **proxy** with your Battle.net **Client ID + Secret**; **visitors only type character names** — no Battle.net login, no API keys in the browser. The public **GitHub Pages** site is a **UI demo** with sample data ([details below](#github-pages-portfolio-demo)).
 
 ## Features
 
@@ -38,16 +38,11 @@ Endpoints used (all `GET`, `Authorization: Bearer <token>`):
 
 Obtain tokens via the [Blizzard Developer Portal](https://develop.battle.net/) using **client credentials** (redirect URL not required). **Never commit** `CLIENT_ID` / `CLIENT_SECRET` or tokens.
 
-On the live site, use the **Forever region** dropdown (saved in your browser; default US). Build-time `VITE_BLIZZARD_REGION=eu` sets the default only.
+Use the **Forever region** dropdown when running with live API (local or proxy). Build-time `VITE_BLIZZARD_REGION=eu` sets the default only.
 
-**Primary login:** [**Sign in with Battle.net**](docs/oauth-setup.md) (user OAuth, same idea as Muse). Advanced fallback: paste client_credentials token.
+**Worked in Muse but 404 with your operator token?** See [docs/muse-vs-byo-auth.md](docs/muse-vs-byo-auth.md) — usually wrong dev client, URL, or public API visibility (level 10 / logout). Slug `patrick-beefers` is correct for **Patrick Beefers** (US).
 
-Redirect URIs to register for **this** client (not Muse’s):  
-`https://colonel311.github.io/WoWforever-cards/oauth/callback` and `http://localhost:5173/oauth/callback`.
-
-You need a free **[token-exchange proxy](docs/oauth-setup.md)** (`/oauth/exchange`); the client secret stays on the server. Set GitHub vars `VITE_BNET_CLIENT_ID` and `VITE_OAUTH_TOKEN_PROXY` before Pages build.
-
-**Worked in Muse but 404 with paste?** See [docs/muse-vs-byo-auth.md](docs/muse-vs-byo-auth.md).
+Full operator setup: **[docs/self-host.md](docs/self-host.md)**.
 
 ### Attribution
 
@@ -58,24 +53,30 @@ World of Warcraft, WoW Forever, and Blizzard Entertainment are trademarks of **B
 ### Prerequisites
 
 - Node.js 20+
-- A Battle.net API client (for tokens)
+- A Battle.net API client ([develop.battle.net](https://develop.battle.net/access/clients)) for the proxy
 
-### Setup
+### Run with live API (recommended)
 
 ```bash
 npm install
-cp .env.example .env   # optional, for proxy only
+cp .env.example .env.local
+# Edit .env.local: VITE_API_BASE=http://localhost:8787
+
+export BLIZZARD_CLIENT_ID=...
+export BLIZZARD_CLIENT_SECRET=...
+export ALLOWED_ORIGINS=http://localhost:5173
+node proxy/server.mjs   # terminal 1
+
+npm run dev             # terminal 2
 ```
 
-### Run the app
+Enter **Patrick Beefers** (or any **Firstname Surname**). No token paste, no visitor login.
 
-```bash
-npm run dev
-```
+Character lists use **localStorage**; API responses use **IndexedDB**.
 
-Open the URL Vite prints (usually `http://localhost:5173`). Expand **Battle.net access token**, paste a bearer token, save, then enter **Firstname Surname**.
+### Operator debug (optional)
 
-Tokens and character lists are stored in **localStorage**; API responses in **IndexedDB**.
+Without `VITE_API_BASE`, `npm run dev` shows an advanced token field. Prefer the proxy flow above.
 
 ### Tests
 
@@ -94,25 +95,14 @@ npm run preview
 
 Deploy the `dist/` folder to any static host (Netlify, Cloudflare Pages, S3, etc.).
 
-### GitHub Pages (free, personal use — Option B)
+### GitHub Pages (portfolio demo)
 
-This repo includes a **GitHub Actions** workflow (`.github/workflows/pages.yml`) that deploys the built app to Pages on every push to `main`.
+Workflow `.github/workflows/pages.yml` deploys on push to `main`. Enable **Settings → Pages → GitHub Actions**.
 
-**One-time setup (you):**
-
-1. On GitHub: **Settings → Pages → Build and deployment → Source:** choose **GitHub Actions**.
-2. Merge the Pages workflow if it is not on `main` yet, or push to `main` to trigger a deploy.
-3. Open **https://colonel311.github.io/WoWforever-cards/** (replace `colonel311` if your username differs).
-
-**Using the live site:**
-
-- Expand **Battle.net access token**, paste a token from client credentials (`curl` in [Local development](#local-development-no-proxy) below), save.
-- Enter **Firstname Surname** for a level 10+ character.
-
-**CORS note:** Blizzard’s API is meant for server or local tooling. Calls from `github.io` in the browser **may be blocked** by CORS even with a valid token. If that happens, use **`npm run dev` on your machine** (reliable) or add a free proxy later (Option C). The Pages URL still works as a **portfolio demo** of the UI.
+**https://colonel311.github.io/WoWforever-cards/** shows a **banner** and **sample character data** only — not live Blizzard API. To load real profiles (e.g. `patrick-beefers`), clone the repo and follow [docs/self-host.md](docs/self-host.md).
 
 ```bash
-npm run build:pages   # same base path CI uses; output in dist/
+npm run build:pages
 ```
 
 ## Hosting for friends (recommended)
