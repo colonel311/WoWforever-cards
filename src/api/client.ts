@@ -1,4 +1,5 @@
 import { cacheGet, cacheSet } from '../lib/cache'
+import { getStoredRegion } from '../lib/regionStorage'
 import {
   assembleProfile,
   mapEquipment,
@@ -21,30 +22,41 @@ import type {
   CharacterProfile,
 } from './types'
 import { requiresUserToken } from '../lib/apiMode'
+import { getActiveRegionConfig } from './blizzardConfig'
 import {
-  API_HOST,
   buildCharacterProfilePath,
-  LOCALE,
-  PROFILE_NAMESPACE,
-} from './blizzardConfig'
+  buildCharacterProfileUrl,
+  getRegionConfig,
+  type BlizzardRegion,
+} from './regionConfig'
 import {
   ApiAuthError,
   CharacterNotFoundError,
   messageForAuth,
   messageForWrongNamespace,
 } from './errors'
+import { diagnoseAccountProfile } from './accountProfile'
+import { fetchCharacterStatusCode, probeCharacterInRegions } from './regionProbe'
+import {
+  buildNotFoundDiagnostics,
+  formatNotFoundMessage,
+  type NotFoundDiagnostics,
+} from '../lib/notFoundDiagnostics'
 
-export { API_HOST, LOCALE, PROFILE_NAMESPACE } from './blizzardConfig'
-export { buildCharacterProfilePath, buildCharacterProfileUrl } from './blizzardConfig'
+export { getActiveRegionConfig, buildCharacterProfilePath, buildCharacterProfileUrl } from './blizzardConfig'
+export type { BlizzardRegion } from './regionConfig'
 
 export function buildApiBase(): string {
-  return import.meta.env.VITE_API_BASE?.replace(/\/$/, '') ?? API_HOST
+  const proxy = import.meta.env.VITE_API_BASE?.replace(/\/$/, '')
+  if (proxy) return proxy
+  return getActiveRegionConfig().apiHost
 }
 
 interface BlizzardFetchOptions {
   forceRefresh?: boolean
   allow404?: boolean
   slug?: string
+  region?: BlizzardRegion
 }
 
 async function blizzardFetch<T>(
@@ -52,7 +64,9 @@ async function blizzardFetch<T>(
   token: string,
   options?: BlizzardFetchOptions,
 ): Promise<{ data: T; syncedAt: number; fromCache: boolean } | null> {
-  const cacheKey = `fetch:${path}`
+  const region = options?.region ?? getStoredRegion()
+  const { profileNamespace, locale } = getRegionConfig(region)
+  const cacheKey = `fetch:${region}:${path}`
   if (!options?.forceRefresh) {
     const cached = await cacheGet<T>(cacheKey)
     if (cached) {
@@ -62,9 +76,9 @@ async function blizzardFetch<T>(
 
   const base = buildApiBase()
   const url = new URL(path.startsWith('http') ? path : `${base}${path}`)
-  if (!path.includes('namespace=')) {
-    url.searchParams.set('namespace', PROFILE_NAMESPACE)
-    url.searchParams.set('locale', LOCALE)
+  if (!url.searchParams.has('namespace')) {
+    url.searchParams.set('namespace', profileNamespace)
+    url.searchParams.set('locale', locale)
   }
 
   const trimmedToken = token.trim()
@@ -131,13 +145,15 @@ async function fetchCharacterEndpoint<T>(
   slug: string,
   endpoint: string,
   token: string,
-  options?: { forceRefresh?: boolean; allow404?: boolean },
+  options?: { forceRefresh?: boolean; allow404?: boolean; region?: BlizzardRegion },
 ): Promise<{ data: T | null; meta: FetchBundleMeta }> {
-  const fullPath = buildCharacterProfilePath(slug, endpoint)
+  const region = options?.region ?? getStoredRegion()
+  const fullPath = buildCharacterProfilePath(slug, endpoint, region)
   const result = await blizzardFetch<T>(fullPath, token, {
     forceRefresh: options?.forceRefresh,
     allow404: options?.allow404,
     slug,
+    region,
   })
   if (!result) {
     return { data: null, meta: { syncedAt: Date.now(), fromCache: false } }
@@ -157,47 +173,72 @@ export interface CharacterBundleResult {
   profile: CharacterProfile
   syncedAt: number
   fromCache: boolean
-  /** Set when the character summary returns 404 from Blizzard. */
   notFoundMessage?: string
+  notFoundDiagnostics?: NotFoundDiagnostics
+}
+
+async function buildNotFoundResult(
+  slug: string,
+  displayName: string,
+  token: string,
+  region: BlizzardRegion,
+  syncedAt: number,
+): Promise<CharacterBundleResult> {
+  const hadToken = Boolean(token.trim())
+  const [statusCode, regionProbe, account] = await Promise.all([
+    fetchCharacterStatusCode(slug, token, region),
+    hadToken ? probeCharacterInRegions(slug, token) : Promise.resolve([]),
+    hadToken ? diagnoseAccountProfile(slug, token, region) : Promise.resolve(undefined),
+  ])
+  const diagnostics = buildNotFoundDiagnostics(slug, displayName, region, {
+    hadToken,
+    statusCodeOnStatusEndpoint: statusCode,
+    regionProbe,
+    account,
+  })
+  return {
+    profile: notFoundProfile(slug, displayName),
+    syncedAt,
+    fromCache: false,
+    notFoundMessage: formatNotFoundMessage(diagnostics),
+    notFoundDiagnostics: diagnostics,
+  }
 }
 
 export async function fetchCharacterBundle(
   slug: string,
   displayName: string,
   token: string,
-  options?: { forceRefresh?: boolean },
+  options?: { forceRefresh?: boolean; region?: BlizzardRegion },
 ): Promise<CharacterBundleResult> {
   const force = options?.forceRefresh
-  const hintNoToken = !token.trim()
+  const region = options?.region ?? getStoredRegion()
+
   const charRes = await fetchCharacterEndpoint<BlizzardCharacter>(slug, '', token, {
-      forceRefresh: force,
-      allow404: true,
+    forceRefresh: force,
+    allow404: true,
+    region,
   })
   if (!charRes.data) {
-    return {
-      profile: notFoundProfile(slug, displayName),
-      syncedAt: charRes.meta.syncedAt,
-      fromCache: false,
-      notFoundMessage: new CharacterNotFoundError(slug, buildCharacterProfilePath(slug), {
-        hintNoToken,
-      }).message,
-    }
+    return buildNotFoundResult(slug, displayName, token, region, charRes.meta.syncedAt)
   }
 
   const [equipRes, profRes, specRes, statsRes, mediaRes, pvpRes, questRes] = await Promise.all([
-      fetchCharacterEndpoint<BlizzardEquipment>(slug, 'equipment', token, { forceRefresh: force }),
-      fetchCharacterEndpoint<BlizzardProfessions>(slug, 'professions', token, { forceRefresh: force }),
-      fetchCharacterEndpoint<BlizzardSpecializations>(slug, 'specializations', token, { forceRefresh: force }),
-      fetchCharacterEndpoint<BlizzardStatistics>(slug, 'statistics', token, { forceRefresh: force }),
-      fetchCharacterEndpoint<BlizzardCharacterMedia>(slug, 'character-media', token, {
-        forceRefresh: force,
-        allow404: true,
-      }),
-      fetchCharacterEndpoint<BlizzardPvpSummary>(slug, 'pvp-summary', token, { forceRefresh: force }),
-      fetchCharacterEndpoint<BlizzardQuestsCompleted>(slug, 'quests/completed', token, {
-        forceRefresh: force,
-        allow404: true,
-      }),
+    fetchCharacterEndpoint<BlizzardEquipment>(slug, 'equipment', token, { forceRefresh: force, region }),
+    fetchCharacterEndpoint<BlizzardProfessions>(slug, 'professions', token, { forceRefresh: force, region }),
+    fetchCharacterEndpoint<BlizzardSpecializations>(slug, 'specializations', token, { forceRefresh: force, region }),
+    fetchCharacterEndpoint<BlizzardStatistics>(slug, 'statistics', token, { forceRefresh: force, region }),
+    fetchCharacterEndpoint<BlizzardCharacterMedia>(slug, 'character-media', token, {
+      forceRefresh: force,
+      allow404: true,
+      region,
+    }),
+    fetchCharacterEndpoint<BlizzardPvpSummary>(slug, 'pvp-summary', token, { forceRefresh: force, region }),
+    fetchCharacterEndpoint<BlizzardQuestsCompleted>(slug, 'quests/completed', token, {
+      forceRefresh: force,
+      allow404: true,
+      region,
+    }),
   ])
 
   const equipment = mapEquipment(equipRes.data ?? EMPTY_EQUIPMENT)
@@ -229,7 +270,7 @@ export async function fetchCharacterBundle(
     (r) => r.meta.fromCache,
   )
 
-  const bundleKey = `${slug}:bundle`
+  const bundleKey = `${region}:${slug}:bundle`
   await cacheSet(bundleKey, profile)
 
   return { profile, syncedAt, fromCache }
@@ -260,4 +301,9 @@ function notFoundProfile(slug: string, displayName: string): CharacterProfile {
     completedQuestIds: [],
     notFound: true,
   }
+}
+
+/** Exposed for tests and README — exact URL the browser requests (no token). */
+export function getCharacterSummaryRequestUrl(slug: string, region?: BlizzardRegion): string {
+  return buildCharacterProfileUrl(slug, '', region ?? getStoredRegion())
 }

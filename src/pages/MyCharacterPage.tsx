@@ -16,6 +16,9 @@ import { SyncBanner } from '../components/SyncBanner'
 import { Banner } from '../components/Banner'
 import { WhereToGoPanel } from '../components/WhereToGoPanel'
 import { TokenSettings } from '../components/TokenSettings'
+import { RegionSelector, readInitialRegion } from '../components/RegionSelector'
+import { CharacterNotFoundPanel } from '../components/CharacterNotFoundPanel'
+import type { BlizzardRegion } from '../api/regionConfig'
 import { showTokenUi } from '../lib/apiMode'
 import { cacheClearAll } from '../lib/cache'
 import { normalizeAccessToken } from '../lib/normalizeToken'
@@ -31,13 +34,18 @@ export function MyCharacterPage() {
   })
   const [active, setActive] = useState(getActiveCharacter)
   const [nameInput, setNameInput] = useState(active)
+  const [region, setRegion] = useState<BlizzardRegion>(readInitialRegion)
 
   useEffect(() => {
     if (active) setNameInput(active)
   }, [active])
 
   const displayName = active || nameInput
-  const { profile, loading, error, syncedAt, refresh } = useCharacterProfile(displayName, token)
+  const { profile, loading, error, notFoundDiagnostics, syncedAt, refresh } = useCharacterProfile(
+    displayName,
+    token,
+    region,
+  )
   const refreshCheck = checkRefreshAllowed()
 
   const suggestions = useMemo(
@@ -82,7 +90,12 @@ export function MyCharacterPage() {
 
   return (
     <div className="page my-character">
-      {showTokenUi() && <TokenSettings token={token} onSave={saveToken} />}
+      {showTokenUi() && (
+        <>
+          <TokenSettings token={token} onSave={saveToken} />
+          <RegionSelector region={region} onChange={setRegion} />
+        </>
+      )}
       <SyncBanner
         syncedAt={syncedAt}
         loading={loading}
@@ -123,7 +136,10 @@ export function MyCharacterPage() {
         </div>
       </section>
 
-      {error && (
+      {notFoundDiagnostics && profile?.notFound && (
+        <CharacterNotFoundPanel diagnostics={notFoundDiagnostics} />
+      )}
+      {error && !notFoundDiagnostics && (
         <Banner variant="error" title="Could not load character">
           <p>{error}</p>
         </Banner>

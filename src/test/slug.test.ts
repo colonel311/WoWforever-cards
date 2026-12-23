@@ -17,4 +17,8 @@ describe('nameToSlug', () => {
   it('rejects single names', () => {
     expect(nameToSlug('Thrall')).toBeNull()
   })
+
+  it('matches Patrick Beefers Forever slug', () => {
+    expect(nameToSlug('Patrick Beefers')).toBe('patrick-beefers')
+  })
 })

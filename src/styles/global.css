@@ -152,6 +152,30 @@ a {
   border: 1px solid;
 }
 
+.not-found-checklist {
+  margin: 0.75rem 0 0;
+  padding-left: 1.25rem;
+}
+
+.not-found-checklist li {
+  margin-bottom: 0.35rem;
+}
+
+.not-found-links {
+  margin-top: 0.75rem;
+  font-size: 0.9rem;
+}
+
+.region-selector {
+  margin-bottom: 1rem;
+}
+
+.region-selector .hint {
+  font-size: 0.85rem;
+  opacity: 0.85;
+  margin-top: 0.35rem;
+}
+
 .banner-error {
   background: rgba(139, 26, 26, 0.35);
   border-color: var(--red-war);

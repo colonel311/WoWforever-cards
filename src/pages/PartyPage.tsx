@@ -19,6 +19,8 @@ import { requiresUserToken, showTokenUi } from '../lib/apiMode'
 import { cacheClearAll } from '../lib/cache'
 import { normalizeAccessToken } from '../lib/normalizeToken'
 import { checkRefreshAllowed, clearRefreshLog, recordRefresh } from '../lib/refreshLimit'
+import { RegionSelector, readInitialRegion } from '../components/RegionSelector'
+import type { BlizzardRegion } from '../api/regionConfig'
 
 export function PartyPage() {
   const [token, setToken] = useState(getStoredToken)
@@ -29,6 +31,7 @@ export function PartyPage() {
   const [loading, setLoading] = useState(false)
   const [syncedAt, setSyncedAt] = useState<number | null>(null)
   const [errors, setErrors] = useState<(string | null)[]>([null, null, null, null])
+  const [region, setRegion] = useState<BlizzardRegion>(readInitialRegion)
 
   const persistSlots = (next: PartySlot[]) => {
     setSlots(next)
@@ -48,7 +51,10 @@ export function PartyPage() {
       if (pinnedMe.trim()) {
         const slug = nameToSlug(pinnedMe)
         if (slug) {
-          const res = await fetchCharacterBundle(slug, pinnedMe.trim(), token, { forceRefresh: force })
+          const res = await fetchCharacterBundle(slug, pinnedMe.trim(), token, {
+            forceRefresh: force,
+            region,
+          })
           setPinnedProfile(res.profile)
           latestSync = Math.max(latestSync, res.syncedAt)
         }
@@ -63,7 +69,7 @@ export function PartyPage() {
         }
         const slug = nameToSlug(name)!
         try {
-          const res = await fetchCharacterBundle(slug, name, token, { forceRefresh: force })
+          const res = await fetchCharacterBundle(slug, name, token, { forceRefresh: force, region })
           nextProfiles.push(res.profile)
           latestSync = Math.max(latestSync, res.syncedAt)
           if (res.profile.notFound) {
@@ -82,7 +88,7 @@ export function PartyPage() {
       setSyncedAt(latestSync || null)
       setLoading(false)
     },
-    [token, slots, pinnedMe],
+    [token, slots, pinnedMe, region],
   )
 
   const memberStates: PartyMemberState[] = slots.map((s, i) => {
@@ -113,16 +119,19 @@ export function PartyPage() {
   return (
     <div className="page party-page">
       {showTokenUi() && (
-        <TokenSettings
-          token={token}
-          onSave={(t) => {
-            const normalized = normalizeAccessToken(t)
-            setStoredToken(normalized)
-            setToken(normalized)
-            clearRefreshLog()
-            void cacheClearAll()
-          }}
-        />
+        <>
+          <TokenSettings
+            token={token}
+            onSave={(t) => {
+              const normalized = normalizeAccessToken(t)
+              setStoredToken(normalized)
+              setToken(normalized)
+              clearRefreshLog()
+              void cacheClearAll()
+            }}
+          />
+          <RegionSelector region={region} onChange={setRegion} />
+        </>
       )}
       <div className="party-toolbar">
         <label className="pinned-me">

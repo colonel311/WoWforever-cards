@@ -38,7 +38,9 @@ Endpoints used (all `GET`, `Authorization: Bearer <token>`):
 
 Obtain tokens via the [Blizzard Developer Portal](https://develop.battle.net/) using **client credentials** (redirect URL not required). **Never commit** `CLIENT_ID` / `CLIENT_SECRET` or tokens.
 
-Optional: set `VITE_BLIZZARD_REGION=eu` at build time for `eu.api.blizzard.com` / `profile-forever-eu` (default is `us`).
+On the live site, use the **Forever region** dropdown (saved in your browser; default US). Build-time `VITE_BLIZZARD_REGION=eu` sets the default only.
+
+**Worked in Muse but 404 here?** See [docs/muse-vs-byo-auth.md](docs/muse-vs-byo-auth.md) — Muse usually uses **Battle.net login** (user token); this app uses pasted **client_credentials** and the **public** character URL. The slug `patrick-beefers` is correct for “Patrick Beefers”.
 
 ### Attribution
 
