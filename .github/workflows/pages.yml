@@ -26,6 +26,9 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build:pages
+        env:
+          VITE_BNET_CLIENT_ID: ${{ vars.VITE_BNET_CLIENT_ID }}
+          VITE_OAUTH_TOKEN_PROXY: ${{ vars.VITE_OAUTH_TOKEN_PROXY }}
       - run: cp dist/index.html dist/404.html
       - uses: actions/upload-pages-artifact@v3
         with:

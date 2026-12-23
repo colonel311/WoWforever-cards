@@ -166,6 +166,26 @@ a {
   font-size: 0.9rem;
 }
 
+.bnet-login {
+  margin-bottom: 1rem;
+}
+
+.bnet-signin {
+  font-size: 1.05rem;
+  padding: 0.6rem 1.2rem;
+}
+
+.account-chars ul {
+  list-style: none;
+  padding: 0;
+  margin: 0.5rem 0 0;
+}
+
+.char-pick .mono {
+  font-size: 0.85em;
+  opacity: 0.85;
+}
+
 .region-selector {
   margin-bottom: 1rem;
 }

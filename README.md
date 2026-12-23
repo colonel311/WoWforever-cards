@@ -40,7 +40,14 @@ Obtain tokens via the [Blizzard Developer Portal](https://develop.battle.net/) u
 
 On the live site, use the **Forever region** dropdown (saved in your browser; default US). Build-time `VITE_BLIZZARD_REGION=eu` sets the default only.
 
-**Worked in Muse but 404 here?** See [docs/muse-vs-byo-auth.md](docs/muse-vs-byo-auth.md) — Muse usually uses **Battle.net login** (user token); this app uses pasted **client_credentials** and the **public** character URL. The slug `patrick-beefers` is correct for “Patrick Beefers”.
+**Primary login:** [**Sign in with Battle.net**](docs/oauth-setup.md) (user OAuth, same idea as Muse). Advanced fallback: paste client_credentials token.
+
+Redirect URIs to register for **this** client (not Muse’s):  
+`https://colonel311.github.io/WoWforever-cards/oauth/callback` and `http://localhost:5173/oauth/callback`.
+
+You need a free **[token-exchange proxy](docs/oauth-setup.md)** (`/oauth/exchange`); the client secret stays on the server. Set GitHub vars `VITE_BNET_CLIENT_ID` and `VITE_OAUTH_TOKEN_PROXY` before Pages build.
+
+**Worked in Muse but 404 with paste?** See [docs/muse-vs-byo-auth.md](docs/muse-vs-byo-auth.md).
 
 ### Attribution
 

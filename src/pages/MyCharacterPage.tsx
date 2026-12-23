@@ -3,11 +3,12 @@ import { buildWhereToGoNext } from '../lib/suggestions'
 import {
   getActiveCharacter,
   getStoredCharacters,
-  getStoredToken,
   setActiveCharacter,
   setStoredCharacters,
   setStoredToken,
 } from '../lib/storage'
+import { useBattleNetAuth } from '../hooks/useBattleNetAuth'
+import { BattleNetLogin } from '../components/BattleNetLogin'
 import { isValidDisplayName } from '../lib/slug'
 import { useCharacterProfile } from '../hooks/useCharacterProfile'
 import { CharacterHeader } from '../components/CharacterHeader'
@@ -25,7 +26,8 @@ import { normalizeAccessToken } from '../lib/normalizeToken'
 import { checkRefreshAllowed, clearRefreshLog } from '../lib/refreshLimit'
 
 export function MyCharacterPage() {
-  const [token, setToken] = useState(getStoredToken)
+  const [region, setRegion] = useState<BlizzardRegion>(readInitialRegion)
+  const auth = useBattleNetAuth(region)
   const [characters, setCharacters] = useState<string[]>(() => {
     const stored = getStoredCharacters()
     const active = getActiveCharacter()
@@ -34,8 +36,6 @@ export function MyCharacterPage() {
   })
   const [active, setActive] = useState(getActiveCharacter)
   const [nameInput, setNameInput] = useState(active)
-  const [region, setRegion] = useState<BlizzardRegion>(readInitialRegion)
-
   useEffect(() => {
     if (active) setNameInput(active)
   }, [active])
@@ -43,7 +43,7 @@ export function MyCharacterPage() {
   const displayName = active || nameInput
   const { profile, loading, error, notFoundDiagnostics, syncedAt, refresh } = useCharacterProfile(
     displayName,
-    token,
+    auth.apiToken,
     region,
   )
   const refreshCheck = checkRefreshAllowed()
@@ -56,9 +56,20 @@ export function MyCharacterPage() {
   const saveToken = (t: string) => {
     const normalized = normalizeAccessToken(t)
     setStoredToken(normalized)
-    setToken(normalized)
+    auth.setByoToken(normalized)
     clearRefreshLog()
     void cacheClearAll()
+  }
+
+  const pickAccountCharacter = (name: string) => {
+    setNameInput(name)
+    setActive(name)
+    setActiveCharacter(name)
+    if (!characters.includes(name)) {
+      const next = [...characters, name]
+      setCharacters(next)
+      setStoredCharacters(next)
+    }
   }
 
   const addCharacter = () => {
@@ -92,8 +103,20 @@ export function MyCharacterPage() {
     <div className="page my-character">
       {showTokenUi() && (
         <>
-          <TokenSettings token={token} onSave={saveToken} />
+          <BattleNetLogin
+            oauthReady={auth.oauthReady}
+            loggedIn={auth.loggedInWithBattleNet}
+            battleTag={auth.userSession?.battleTag}
+            onLogin={() => void auth.login()}
+            onLogout={auth.logout}
+            characters={auth.characters}
+            charactersLoading={auth.charactersLoading}
+            onPickCharacter={pickAccountCharacter}
+          />
           <RegionSelector region={region} onChange={setRegion} />
+          {!auth.loggedInWithBattleNet && (
+            <TokenSettings token={auth.byoToken} onSave={saveToken} advanced />
+          )}
         </>
       )}
       <SyncBanner

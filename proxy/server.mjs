@@ -8,6 +8,9 @@
  *   PROXY_CACHE_TTL_MS — default 3600000 (1h)
  *   PROXY_MAX_REQUESTS_PER_MINUTE — default 40
  *   PROXY_MAX_FORCE_REFRESH_PER_DAY — default 8 per IP
+ *
+ * OAuth (user login): POST /oauth/exchange with JSON { code, redirect_uri, code_verifier, client_id }
+ * (client_secret stays on server). Set ALLOWED_ORIGINS to your GitHub Pages URL.
  */
 import http from 'node:http'
 
@@ -92,10 +95,54 @@ function recordForceRefresh(ip) {
 
 function sendJson(res, status, body, origin) {
   const headers = { 'Content-Type': 'application/json' }
-  if (origin) headers['Access-Control-Allow-Origin'] = origin
+  if (origin) {
+    headers['Access-Control-Allow-Origin'] = origin
+    headers['Access-Control-Allow-Methods'] = 'GET, POST, OPTIONS'
+  }
   headers['Access-Control-Allow-Headers'] = 'Content-Type, X-Force-Refresh, Battlenet-Namespace'
   res.writeHead(status, headers)
   res.end(JSON.stringify(body))
+}
+
+function readJsonBody(req) {
+  return new Promise((resolve, reject) => {
+    const chunks = []
+    req.on('data', (c) => chunks.push(c))
+    req.on('end', () => {
+      try {
+        resolve(JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}'))
+      } catch (e) {
+        reject(e)
+      }
+    })
+    req.on('error', reject)
+  })
+}
+
+async function exchangeOAuthCode({ code, redirect_uri, code_verifier, client_id }) {
+  if (!code || !redirect_uri) throw new Error('code and redirect_uri required')
+  const useClientId = client_id || CLIENT_ID
+  if (useClientId !== CLIENT_ID) {
+    throw new Error('client_id mismatch')
+  }
+  const creds = Buffer.from(`${CLIENT_ID}:${CLIENT_SECRET}`).toString('base64')
+  const body = new URLSearchParams({
+    grant_type: 'authorization_code',
+    code,
+    redirect_uri,
+  })
+  if (code_verifier) body.set('code_verifier', code_verifier)
+  const res = await fetch('https://oauth.battle.net/token', {
+    method: 'POST',
+    headers: {
+      Authorization: `Basic ${creds}`,
+      'Content-Type': 'application/x-www-form-urlencoded',
+    },
+    body: body.toString(),
+  })
+  const text = await res.text()
+  if (!res.ok) throw new Error(`Blizzard token ${res.status}: ${text}`)
+  return JSON.parse(text)
 }
 
 const server = http.createServer(async (req, res) => {
@@ -109,11 +156,31 @@ const server = http.createServer(async (req, res) => {
     }
     res.writeHead(204, {
       'Access-Control-Allow-Origin': origin,
-      'Access-Control-Allow-Methods': 'GET, OPTIONS',
+      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
       'Access-Control-Allow-Headers': 'Content-Type, X-Force-Refresh, Battlenet-Namespace',
       'Access-Control-Max-Age': '86400',
     })
     res.end()
+    return
+  }
+
+  if (req.method === 'POST' && (req.url === '/oauth/exchange' || req.url?.startsWith('/oauth/exchange'))) {
+    if (!origin) {
+      sendJson(res, 403, { error: 'Origin not allowed' }, null)
+      return
+    }
+    const ip = clientIp(req)
+    if (bumpMinute(ip) > MAX_PER_MINUTE) {
+      sendJson(res, 429, { error: 'Too many requests' }, origin)
+      return
+    }
+    try {
+      const payload = await readJsonBody(req)
+      const tokens = await exchangeOAuthCode(payload)
+      sendJson(res, 200, tokens, origin)
+    } catch (e) {
+      sendJson(res, 400, { error: String(e) }, origin)
+    }
     return
   }
 

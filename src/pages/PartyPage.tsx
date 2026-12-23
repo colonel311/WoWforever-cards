@@ -4,13 +4,14 @@ import type { CharacterProfile } from '../api/types'
 import { nameToSlug, isValidDisplayName } from '../lib/slug'
 import {
   getPartySlots,
-  getStoredToken,
   setPartySlots,
   setStoredToken,
   type PartySlot,
 } from '../lib/storage'
 import { evaluatePartyMembers, buildSessionGuide, type PartyMemberState } from '../lib/party'
 import { TokenSettings } from '../components/TokenSettings'
+import { BattleNetLogin } from '../components/BattleNetLogin'
+import { useBattleNetAuth } from '../hooks/useBattleNetAuth'
 import { SyncBanner } from '../components/SyncBanner'
 import { Banner } from '../components/Banner'
 import { PartyCard } from '../components/PartyCard'
@@ -23,7 +24,9 @@ import { RegionSelector, readInitialRegion } from '../components/RegionSelector'
 import type { BlizzardRegion } from '../api/regionConfig'
 
 export function PartyPage() {
-  const [token, setToken] = useState(getStoredToken)
+  const [region, setRegion] = useState<BlizzardRegion>(readInitialRegion)
+  const auth = useBattleNetAuth(region)
+  const token = auth.apiToken
   const [pinnedMe, setPinnedMe] = useState('')
   const [slots, setSlots] = useState<PartySlot[]>(getPartySlots)
   const [profiles, setProfiles] = useState<(CharacterProfile | null)[]>([null, null, null, null])
@@ -31,8 +34,6 @@ export function PartyPage() {
   const [loading, setLoading] = useState(false)
   const [syncedAt, setSyncedAt] = useState<number | null>(null)
   const [errors, setErrors] = useState<(string | null)[]>([null, null, null, null])
-  const [region, setRegion] = useState<BlizzardRegion>(readInitialRegion)
-
   const persistSlots = (next: PartySlot[]) => {
     setSlots(next)
     setPartySlots(next)
@@ -120,17 +121,30 @@ export function PartyPage() {
     <div className="page party-page">
       {showTokenUi() && (
         <>
-          <TokenSettings
-            token={token}
-            onSave={(t) => {
-              const normalized = normalizeAccessToken(t)
-              setStoredToken(normalized)
-              setToken(normalized)
-              clearRefreshLog()
-              void cacheClearAll()
-            }}
+          <BattleNetLogin
+            oauthReady={auth.oauthReady}
+            loggedIn={auth.loggedInWithBattleNet}
+            battleTag={auth.userSession?.battleTag}
+            onLogin={() => void auth.login()}
+            onLogout={auth.logout}
+            characters={auth.characters}
+            charactersLoading={auth.charactersLoading}
+            onPickCharacter={(name) => setPinnedMe(name)}
           />
           <RegionSelector region={region} onChange={setRegion} />
+          {!auth.loggedInWithBattleNet && (
+            <TokenSettings
+              token={auth.byoToken}
+              advanced
+              onSave={(t) => {
+                const normalized = normalizeAccessToken(t)
+                setStoredToken(normalized)
+                auth.setByoToken(normalized)
+                clearRefreshLog()
+                void cacheClearAll()
+              }}
+            />
+          )}
         </>
       )}
       <div className="party-toolbar">

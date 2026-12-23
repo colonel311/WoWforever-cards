@@ -3,15 +3,18 @@ import { useState } from 'react'
 interface TokenSettingsProps {
   token: string
   onSave: (token: string) => void
+  advanced?: boolean
 }
 
-export function TokenSettings({ token, onSave }: TokenSettingsProps) {
+export function TokenSettings({ token, onSave, advanced }: TokenSettingsProps) {
   const [local, setLocal] = useState(token)
-  const [open, setOpen] = useState(!token)
+  const [open, setOpen] = useState(!advanced && !token)
 
   return (
     <details className="token-settings" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
-      <summary>Battle.net access token (bring your own)</summary>
+      <summary>
+        {advanced ? 'Advanced: paste client_credentials token' : 'Battle.net access token (bring your own)'}
+      </summary>
       <p className="hint">
         Create a{' '}
         <a href="https://develop.battle.net/access/clients" target="_blank" rel="noreferrer">
