@@ -59,16 +59,13 @@ World of Warcraft, WoW Forever, and Blizzard Entertainment are trademarks of **B
 
 ```bash
 npm install
-cp .env.example .env.local
-# Edit .env.local: VITE_API_BASE=http://localhost:8787
+cp .env.example .env
+# Edit .env: BLIZZARD_CLIENT_ID and BLIZZARD_CLIENT_SECRET from develop.battle.net
 
-export BLIZZARD_CLIENT_ID=...
-export BLIZZARD_CLIENT_SECRET=...
-export ALLOWED_ORIGINS=http://localhost:5173
-node proxy/server.mjs   # terminal 1
-
-npm run dev             # terminal 2
+npm run local
 ```
+
+One command runs the proxy and Vite together; **Ctrl+C** stops both. On first run, `npm run local` creates `.env.local` with `VITE_API_BASE=http://localhost:8787` so the browser talks to the proxy only.
 
 Enter **Patrick Beefers** (or any **Firstname Surname**). No token paste, no visitor login.
 
@@ -133,13 +130,11 @@ When `VITE_API_BASE` is set, the token UI is hidden. Defaults: **1 hour** betwee
 ### Run the proxy
 
 ```bash
-export BLIZZARD_CLIENT_ID=...
-export BLIZZARD_CLIENT_SECRET=...
-export ALLOWED_ORIGINS=https://your-user.github.io,http://localhost:5173
-node proxy/server.mjs
+cp .env.example .env   # fill BLIZZARD_CLIENT_ID / BLIZZARD_CLIENT_SECRET
+npm run proxy
 ```
 
-Deploy the same script to Fly.io, Railway, Render, a VPS, etc. The proxy adds:
+For production hosting, deploy `proxy/server.mjs` to Fly.io, Railway, Render, a VPS, etc., with the same env vars (`ALLOWED_ORIGINS` should include your static site). The proxy adds:
 
 - OAuth **client credentials** to Blizzard (server-side)
 - **CORS** restricted to `ALLOWED_ORIGINS`
